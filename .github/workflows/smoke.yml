@@ -4,7 +4,8 @@ on:
     inputs:
       run: {description: 'Run id of the app build', required: true}
       tag: {description: 'Its prerelease tag', required: true}
-      gpu: {description: 'Emulator graphics', default: swiftshader_indirect}
+      gpu: {description: 'Emulator graphics', default: '-gpu swiftshader_indirect -feature -Vulkan'}
+      img: {description: 'Android image', default: android-34;google_apis}
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -14,13 +15,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: apk, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}'}
       - name: Install and open the app on an Android emulator
-        env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}', IMG: 'system-images;android-34;google_apis;x86_64'}
+        env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}', IMG: 'system-images;${{ inputs.img }};x86_64'}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           P=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator; export PATH=$P:$PATH ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           yes | sdkmanager --install emulator platform-tools "$IMG" > sdk.txt 2>&1 || tail sdk.txt
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
-          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ inputs.gpu }} -memory 4096 -cores 4 > emu.txt 2>&1 &)
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot ${{ inputs.gpu }} -memory 4096 -cores 4 > emu.txt 2>&1 &)
           timeout 150 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emu.txt; exit 1; }
           set +e
           sleep 15; adb shell settings put global window_animation_scale 0; adb logcat -c
@@ -35,5 +36,5 @@ jobs:
           $A shell am force-stop $I; $A shell am start -W -n $I/.MainActivity; sleep 10; shot s4
           $A logcat -d > log.txt; grep -E "FATAL EXCEPTION|F DEBUG|I flutter|E flutter" -A3 log.txt | head -60
           echo "--- emulator"; tail -25 emu.txt; free -m
-          gh release upload "$TAG" s?.png -R "$GITHUB_REPOSITORY" --clobber
-          [ -s s4.png ] && $A shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
+          for f in s?.png; do mv $f $(echo '${{ inputs.img }}' | cut -d';' -f1)-$f; done; gh release upload "$TAG" *-s?.png -R "$GITHUB_REPOSITORY" --clobber
+          ls *-s4.png && $A shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
