@@ -1,0 +1,262 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart' hide Badge;
+import 'package:share_plus/share_plus.dart';
+import '../app.dart';
+import '../art.dart';
+import '../commentary.dart';
+import '../models.dart';
+import '../widgets.dart';
+import 'graphs.dart';
+import 'more.dart' show Segments;
+
+class MatchScreen extends StatelessWidget {
+  final String id;
+  final Match? first;
+  final int tab;
+  const MatchScreen(this.id, {super.key, this.first, this.tab = 0});
+  @override
+  Widget build(BuildContext context) => Scaffold(body: Fresh<Match?>(
+        load: (s) => s.match(id), every: first?.done == true ? 300 : App.of(context).info.poll,
+        builder: (c, d, bad, again) {
+          final m = d ?? first;
+          if (m == null) return SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.all(12), child: RoundButton(Icons.arrow_back_rounded, tr(c, 'Back', 'Wapas'), () => Navigator.of(c).pop())),
+            Expanded(child: ListView(children: [if (bad) Offline(again) else const Waiting()])),
+          ]));
+          return DefaultTabController(length: 5, initialIndex: tab, child: NestedScrollView(
+            headerSliverBuilder: (c, _) => [SliverOverlapAbsorber(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(c), sliver: _Head(m))],
+            body: TabBarView(children: [
+              _Tab('live', [if (bad) Offline(again, small: true), ..._live(c, m, d != null)]), _Commentary(m, d != null, bad ? again : null),
+              _Tab('card', [Scorecard(m)]), _Tab('graphs', [Graphs(m)]), _Tab('info', _info(c, m)),
+            ]),
+          ));
+        },
+      ));
+}
+
+class _Tab extends StatelessWidget {
+  final String name;
+  final List<Widget> children;
+  const _Tab(this.name, this.children);
+  @override
+  Widget build(BuildContext context) => CustomScrollView(key: PageStorageKey(name), slivers: [
+        SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
+        SliverPadding(padding: EdgeInsets.only(top: 14, bottom: 28 + MediaQuery.paddingOf(context).bottom), sliver: SliverList.list(children: children)),
+      ]);
+}
+
+class _Head extends StatelessWidget {
+  final Match m;
+  const _Head(this.m);
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context), a = App.of(context), i = m.now, scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3), top = MediaQuery.paddingOf(context).top, tall = 306.0 + 56 * (scale - 1) * 2;
+    final side = i == null ? m.home : m.sideOf(i), other = i == null ? m.away : m.bowlingTo(i), back = m.innings.where((x) => x.home != (i?.home ?? true)).toList(), on = a.bells.contains(m.id);
+    const glass = Color(0x8C0D0A14);
+    Widget team(Side s, String score) => SizedBox(width: 98, child: Column(children: [Badge.side(s, size: 62), const SizedBox(height: 7), Text(s.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: st(15.5, 700, Colors.white, h: 1.08)), if (score.isNotEmpty) Text(score, style: st(18, 700, Colors.white, f: 'SofiaC'))]));
+    return SliverAppBar(
+      pinned: true, expandedHeight: tall, collapsedHeight: 58, toolbarHeight: 58, backgroundColor: p.bg, surfaceTintColor: Colors.transparent, automaticallyImplyLeading: false, titleSpacing: 12,
+      flexibleSpace: LayoutBuilder(builder: (c, z) {
+        final t = ((z.maxHeight - top - 106) / (tall - 106)).clamp(0.0, 1.0);
+        return Stack(fit: StackFit.expand, children: [
+          ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: SizedBox(height: tall + top, child: Stack(fit: StackFit.expand, children: [
+            const RepaintBoundary(child: CustomPaint(painter: StadiumPainter(horizon: .43, lamp: .25))),
+            DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x000D0A14), const Color(0x000D0A14), const Color(0x700D0A14), const Color(0xE80D0A14), const Color(0xFF0D0A14)], stops: const [0, .4, .58, .76, .88]))),
+          ])))),
+          Container(color: const Color(0xFF0D0A14).withValues(alpha: 1 - t)),
+          Positioned(left: 0, right: 0, top: top + 58, child: Opacity(opacity: ((t - .35) / .65).clamp(0.0, 1.0), child: IgnorePointer(ignoring: t < .5, child: Column(children: [
+            SizedBox(height: 48, child: Align(alignment: Alignment.topCenter, child: m.status == 'live' ? const LivePill() : m.live ? Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(20)), child: Text(m.statusText.isEmpty ? 'Break' : m.statusText, style: st(12.5, 800, const Color(0xFF2A1A02)))) : null)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              team(side, m.innings.where((x) => x.home == (i?.home ?? true)).length > 1 ? m.innings.firstWhere((x) => x.home == i!.home).score : ''),
+              Expanded(child: Column(children: [FittedBox(child: Text(i?.score ?? clockOf(m.start), style: st(i == null ? 34 : 74, 900, Colors.white, f: 'SofiaX', h: 1))), const SizedBox(height: 3), Text(i == null ? dayOf(c, m.start) : (i.o == null ? '' : '${i.o} overs'), style: st(14.5, 600, Colors.white))])),
+              team(other, back.map((x) => x.score).join(' & ')),
+            ])),
+            const SizedBox(height: 7),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(situation(m, a.ui), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(18.5, 800, gold, h: 1.15))),
+          ])))),
+        ]);
+      }),
+      title: LayoutBuilder(builder: (c, _) {
+        final far = c.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>(), min = far == null ? 0.0 : (far.currentExtent - far.minExtent) / math.max(1, far.maxExtent - far.minExtent);
+        return Row(children: [
+          RoundButton(Icons.arrow_back_rounded, tr(c, 'Back', 'Wapas'), () => Navigator.of(c).pop(), color: glass, ink: Colors.white), const SizedBox(width: 10),
+          Expanded(child: min < .3 && i != null
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text('${side.short} ${i.score}${i.o == null ? '' : ' (${i.o})'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: st(18, 800, Colors.white, h: 1.1)), Text(situation(m, a.ui), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(13, 600, gold))])
+              : Text([m.title, if (m.venue.isNotEmpty) m.venue].join(', '), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(15.5, 800, Colors.white, h: 1.1))),
+          const SizedBox(width: 10),
+          RoundButton(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, tr(c, 'Alerts', 'Alerts'), () => ring(c, m), color: glass, ink: on ? gold : Colors.white), const SizedBox(width: 6),
+          RoundButton(Icons.share_outlined, tr(c, 'Share', 'Share'), () => SharePlus.instance.share(ShareParams(text: shareText(m, a.ui))), color: glass, ink: Colors.white),
+        ]);
+      }),
+      bottom: PreferredSize(preferredSize: const Size.fromHeight(48), child: ColoredBox(color: p.bg, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, padding: const EdgeInsets.symmetric(horizontal: 6), labelPadding: const EdgeInsets.symmetric(horizontal: 11), labelStyle: st(15.5, 800, p.tx), unselectedLabelStyle: st(15.5, 600, p.mu), labelColor: p.tx, unselectedLabelColor: p.mu, indicatorColor: cherry, indicatorWeight: 3.5, dividerColor: p.line, tabs: const [Tab(text: 'Live', height: 47), Tab(text: 'Commentary', height: 47), Tab(text: 'Scorecard', height: 47), Tab(text: 'Graphs', height: 47), Tab(text: 'Info', height: 47)]))),
+    );
+  }
+}
+
+String shareText(Match m, Lang l) => ['${m.home.name} v ${m.away.name}', if (m.title.isNotEmpty) m.title, for (final i in m.innings) '${m.sideOf(i).name} ${i.score}${i.o == null ? '' : ' (${i.o})'}', situation(m, l)].where((e) => e.isNotEmpty).join('\n');
+
+List<Widget> _live(BuildContext c, Match m, bool loaded) {
+  final p = Pal.of(c), i = m.now, app = App.of(c);
+  if (i == null) {
+    return [Note(Icons.schedule_rounded, tr(c, 'Not started yet', 'Abhi shuru nahi hua'), tr(c, 'Starts ${dayOf(c, m.start)}, ${clockOf(m.start)}.', '${dayOf(c, m.start)}, ${clockOf(m.start)} par shuru.'), action: app.bells.contains(m.id) ? tr(c, 'Reminder is on', 'Yaad dilaya jayega') : tr(c, 'Remind me', 'Yaad dilana'), onAction: () => ring(c, m))];
+  }
+  final rr = m.requiredRate, cr = m.currentRate, pr = m.projected;
+  final facts = [if (rr != null && m.live) (tr(c, 'Required', 'Darkar'), rr.toStringAsFixed(2)), if (cr != null) (tr(c, 'Run rate', 'Run rate'), cr.toStringAsFixed(2)), if (pr != null && m.live) (tr(c, 'Projected', 'Andaza'), '$pr'), if (m.target != null) ('Target', '${m.target}')];
+  final batting = i.bat.where((x) => x.batting).toList(), lastBowler = i.balls.isEmpty ? null : i.balls.last.bowler, striker = m.status == 'live' ? _striker(i) : null;
+  final b = i.bowl.where((x) => x.name == lastBowler).toList(), recent = i.balls.length > 14 ? i.balls.sublist(i.balls.length - 14) : i.balls;
+  final lines = commentary(m, i, app.com).whereType<Line>().take(3).toList();
+  return [
+    if (facts.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 14), child: Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 6, spacing: 14, children: [for (final (k, v) in facts) Text.rich(TextSpan(children: [TextSpan(text: '$k ', style: st(14.5, 600, p.mu)), TextSpan(text: v, style: st(16, 800, p.tx))]))])),
+    if (recent.isNotEmpty) SizedBox(height: 46, child: Stack(alignment: Alignment.center, children: [Positioned.fill(child: CustomPaint(painter: SeamLine(p.dim.withValues(alpha: .45)))), ListView(scrollDirection: Axis.horizontal, reverse: true, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+      for (var k = recent.length - 1; k >= 0; k--) ...[
+        Center(child: Container(margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(color: p.bg, shape: BoxShape.circle), child: BallChip(recent[k], size: 30, ring: k == recent.length - 1 && m.status == 'live'))),
+        if (k > 0 && recent[k - 1].over != recent[k].over) Center(child: Container(color: p.bg, padding: const EdgeInsets.symmetric(horizontal: 6), child: Text('${recent[k].over + 1}', style: st(14.5, 800, p.mu, f: 'SofiaC')))),
+      ],
+    ])])),
+    if (recent.isNotEmpty) const SizedBox(height: 14),
+    if (!loaded && i.bat.isEmpty) const Waiting(),
+    if (batting.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 0), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 14, 13), child: Column(children: [
+      _row(c, 'Batting', const ['R', 'B', '4s', '6s', 'SR'], head: true), for (final x in batting.take(2)) _row(c, x.name, ['${x.r}', '${x.b}', '${x.f}', '${x.s}', x.sr], strong: 0, dot: x.name == striker),
+      if (b.isNotEmpty) ...[Divider(color: p.line, height: 18), _row(c, 'Bowling', const ['O', 'M', 'R', 'W', 'Econ'], head: true), _row(c, b.first.name, [b.first.o, '${b.first.m}', '${b.first.r}', '${b.first.w}', b.first.econ], strong: 3)],
+    ]))),
+    if (lines.isNotEmpty) ...[
+      Heading('Commentary', action: tr(c, 'All', 'Saari'), onAction: () => DefaultTabController.of(c).animateTo(1)),
+      for (final l in lines) CommentTile(l),
+    ],
+  ];
+}
+
+/// Who faces the next ball, worked out from the last one.
+String? _striker(Innings i) {
+  final at = i.bat.where((x) => x.batting).map((x) => x.name).toList();
+  if (i.balls.isEmpty || at.length < 2) return at.firstOrNull;
+  final b = i.balls.last, off = at.first == b.batter ? at[1] : at.first;
+  if (b.k == 'wicket' || !at.contains(b.batter)) return null;
+  final crossed = (b.k == 'wide' || b.k == 'noball' ? b.r - 1 : b.r).isOdd, end = b.legal && b.o.endsWith('.6');
+  return crossed != end ? off : b.batter;
+}
+
+Widget _row(BuildContext c, String name, List<String> v, {bool head = false, int strong = -1, bool dot = false, String? sub}) {
+  final p = Pal.of(c);
+  const w = [34.0, 34.0, 30.0, 30.0, 48.0];
+  return Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: head ? st(13.5, 700, p.mu) : st(16.5, 700, p.tx))), if (dot) Semantics(label: 'on strike', child: Container(margin: const EdgeInsets.only(left: 7), width: 8, height: 8, decoration: BoxDecoration(color: goldInk(p), shape: BoxShape.circle)))]),
+      if (sub != null && sub.isNotEmpty) Text(sub, style: st(13.5, 500, p.mu, h: 1.2)),
+    ])),
+    for (var i = 0; i < 5; i++) SizedBox(width: w[i], child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(v[i], style: head ? st(13.5, 600, p.mu) : st(i == strong ? 19 : 16, i == strong ? 800 : 500, i == strong ? p.tx : p.mu, f: 'SofiaC')))),
+  ]));
+}
+
+class CommentTile extends StatelessWidget {
+  final Line l;
+  const CommentTile(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context), b = l.ball, big = b.k == 'wicket' || b.k == 'run' && (b.r == 4 || b.r == 6), tint = b.k == 'wicket' ? cherry : (b.r == 6 ? gold : sky);
+    final body = Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      SizedBox(width: 36, child: Center(child: BallChip(b, size: big ? 35 : 30))), const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text.rich(TextSpan(children: [TextSpan(text: '${b.o}  ', style: st(15, 800, goldInk(p), f: 'SofiaC')), TextSpan(text: l.head, style: st(big ? 17.5 : 16, big ? 800 : 700, p.tx))])),
+        const SizedBox(height: 1), Text(l.text, style: st(15, 500, big ? p.tx : p.mu, h: 1.3)),
+        if (l.extra != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.extra!, style: st(15, 700, goldInk(p), h: 1.25))),
+      ])),
+    ]);
+    return Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: big ? Panel(tint: tint, pad: const EdgeInsets.fromLTRB(12, 12, 14, 12), child: body) : Padding(padding: const EdgeInsets.fromLTRB(12, 7, 14, 7), child: body));
+  }
+}
+
+class _Commentary extends StatefulWidget {
+  final Match m;
+  final bool loaded;
+  final Future<void> Function()? again;
+  const _Commentary(this.m, this.loaded, this.again);
+  @override
+  State<_Commentary> createState() => _CommentaryState();
+}
+
+class _CommentaryState extends State<_Commentary> {
+  int f = 0;
+  int? pick;
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m, a = App.of(context), p = Pal.of(context), at = [for (var i = 0; i < m.innings.length; i++) if (m.innings[i].balls.isNotEmpty) i], i = pick != null && at.contains(pick) ? pick! : at.lastOrNull;
+    final all = i == null || !widget.loaded ? const <Object>[] : commentary(m, m.innings[i], a.com);
+    final list = switch (f) { 1 => all.where((x) => x is Line && x.ball.k == 'wicket'), 2 => all.where((x) => x is Line && x.ball.k == 'run' && x.ball.r == 4), 3 => all.where((x) => x is Line && x.ball.k == 'run' && x.ball.r == 6), 4 => all.whereType<OverEnd>(), _ => all }.toList();
+    final top = <Widget>[
+      if (widget.again != null) Offline(widget.again!, small: true),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Segments<Lang>(const [(Lang.ur, 'Roman Urdu'), (Lang.en, 'English')], a.com, (v) => a.com = v)),
+      if (at.length > 1) Padding(padding: const EdgeInsets.only(bottom: 12), child: Chips([for (final k in at) '${m.sideOf(m.innings[k]).short} ${m.innings[k].score}'], at.indexOf(i!), (k) => setState(() => pick = at[k]))),
+      Chips([tr(context, 'All', 'Sab'), 'Wickets', tr(context, 'Fours', 'Chaukay'), tr(context, 'Sixes', 'Chhakkay'), 'Overs'], f, (v) => setState(() => f = v)), const SizedBox(height: 12),
+      if (!widget.loaded) const Waiting()
+      else if (all.isEmpty) Note(Icons.chat_bubble_outline_rounded, tr(context, 'No ball by ball here', 'Ball by ball mojood nahi'), m.innings.isEmpty ? tr(context, 'It starts with the first ball.', 'Pehli gend se shuru hogi.') : tr(context, 'The scorecard has what came in for this match.', 'Is match ka scorecard dekh lein.'))
+      else if (list.isEmpty) Padding(padding: const EdgeInsets.all(28), child: Text(tr(context, 'None in this innings yet.', 'Is innings mein abhi koi nahi.'), textAlign: TextAlign.center, style: st(15.5, 600, p.mu))),
+    ];
+    return CustomScrollView(key: const PageStorageKey('com'), slivers: [
+      SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
+      SliverPadding(padding: EdgeInsets.only(top: 14, bottom: 28 + MediaQuery.paddingOf(context).bottom), sliver: SliverList.builder(itemCount: top.length + list.length, itemBuilder: (c, k) {
+        if (k < top.length) return top[k];
+        final x = list[k - top.length];
+        return x is Line ? CommentTile(x) : _Over(x as OverEnd);
+      })),
+    ]);
+  }
+}
+
+class _Over extends StatelessWidget {
+  final OverEnd o;
+  const _Over(this.o);
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context), s = st(14.5, 600, p.mu);
+    final runs = '${o.runs} ${o.runs == 1 ? 'run' : 'runs'}${o.wickets > 0 ? ', ${o.wickets} ${o.wickets == 1 ? 'wicket' : 'wickets'}' : ''}';
+    return Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 10), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 16, 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Expanded(child: Text(App.of(context).com == Lang.ur ? 'Over ${o.over} mukammal' : 'End of over ${o.over}', style: st(17, 800, p.tx))), Text(runs, style: st(16, 800, goldInk(p)))]), const SizedBox(height: 9),
+      Row(children: [Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [for (final b in o.balls) BallChip(b, size: 27)])), if (o.score.isNotEmpty) Text(o.score, style: st(27, 800, p.tx, f: 'SofiaX'))]),
+      Divider(color: p.line, height: 20), Wrap(spacing: 18, runSpacing: 3, children: [for (final b in o.batters) Text(b, style: s), Text(o.bowler, style: s)]),
+    ])));
+  }
+}
+
+class Scorecard extends StatefulWidget {
+  final Match m;
+  const Scorecard(this.m, {super.key});
+  @override
+  State<Scorecard> createState() => _ScorecardState();
+}
+
+class _ScorecardState extends State<Scorecard> {
+  int? pick;
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m, p = Pal.of(context);
+    if (m.innings.isEmpty) return Note(Icons.receipt_long_outlined, tr(context, 'No scorecard yet', 'Abhi scorecard nahi'), tr(context, 'It fills in once play starts.', 'Khel shuru hote hi aa jayega.'));
+    final k = (pick ?? m.innings.length - 1).clamp(0, m.innings.length - 1), i = m.innings[k], xi = i.home ? m.homeXi : m.awayXi, yet = xi.where((n) => !i.bat.any((b) => b.name == n)).toList();
+    Widget box(List<Widget> c) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 14, 13), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: c)));
+    List<Widget> split(List<Widget> r) => [for (var x = 0; x < r.length; x++) ...[if (x > 0) Divider(color: p.line, height: 7), r[x]]];
+    return Column(children: [
+      Chips([for (final x in m.innings) '${m.sideOf(x).short}${m.of(x.home).length > 1 ? ' ${x.n}' : ''}  ${x.score}'], k, (v) => setState(() => pick = v)), const SizedBox(height: 13),
+      if (i.bat.isEmpty) Note(Icons.receipt_long_outlined, tr(context, 'No player details here', 'Khilariyon ki tafseel nahi aayi'), tr(context, 'Only the total has come in for this innings.', 'Is innings ka sirf total mila hai.'))
+      else box([
+        _row(context, 'Batting', const ['R', 'B', '4s', '6s', 'SR'], head: true), ...split([for (final b in i.bat) _row(context, b.name, ['${b.r}', '${b.b}', '${b.f}', '${b.s}', b.sr], strong: 0, sub: b.how)]),
+        Divider(color: p.line, height: 16), Row(children: [Expanded(child: Text('Extras${i.extrasText.isEmpty ? '' : ' (${i.extrasText})'}', style: st(15, 600, p.mu))), Text('${i.extras}', style: st(17, 800, p.tx, f: 'SofiaC'))]), const SizedBox(height: 6),
+        Row(children: [Expanded(child: Text('Total${i.o == null ? '' : ' (${i.o} ov)'}', style: st(16.5, 800, p.tx))), Text(i.score, style: st(24, 800, p.tx, f: 'SofiaX'))]),
+        if (yet.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('${tr(context, 'Yet to bat', 'Batting baqi')}: ${yet.join(', ')}', style: st(14.5, 500, p.mu, h: 1.35))),
+      ]),
+      if (i.bowl.isNotEmpty) box([_row(context, 'Bowling', const ['O', 'M', 'R', 'W', 'Econ'], head: true), ...split([for (final b in i.bowl) _row(context, b.name, [b.o, '${b.m}', '${b.r}', '${b.w}', b.econ], strong: 3)])]),
+      if (i.falls.isNotEmpty) box([Text(tr(context, 'Fall of wickets', 'Wickets kab giri'), style: st(16.5, 800, p.tx)), const SizedBox(height: 7), for (final f in i.falls) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [SizedBox(width: 74, child: Text(f.score, style: st(18, 800, p.tx, f: 'SofiaC'))), Expanded(child: Text(f.text, style: st(15, 600, p.mu))), Text('${f.over} ov', style: st(14.5, 600, p.mu, f: 'SofiaC'))]))]),
+    ]);
+  }
+}
+
+List<Widget> _info(BuildContext c, Match m) {
+  final p = Pal.of(c);
+  Widget line(String k, String v) => v.isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 112, child: Text(k, style: st(15, 600, p.mu))), Expanded(child: Text(v, style: st(15.5, 700, p.tx, h: 1.25)))]));
+  Widget xi(Side s, List<String> l) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Badge.side(s, size: 28), const SizedBox(width: 10), Expanded(child: Text(s.name, style: st(17, 800, p.tx)))]), const SizedBox(height: 8), Text(l.join(', '), style: st(15.5, 500, p.mu, h: 1.45))])));
+  return [
+    Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(child: Column(children: [
+      line(tr(c, 'League', 'League'), m.league), line(tr(c, 'Match', 'Match'), [m.round, m.type].where((e) => e.isNotEmpty).join(', ')), line(tr(c, 'Starts', 'Waqt'), '${dayOf(c, m.start)}, ${clockOf(m.start)}'), line(tr(c, 'Ground', 'Ground'), m.venue), line('Toss', m.toss), line(tr(c, 'Player of the match', 'Behtareen khilari'), m.potm),
+    ]))),
+    if (m.homeXi.isNotEmpty) xi(m.home, m.homeXi), if (m.awayXi.isNotEmpty) xi(m.away, m.awayXi),
+  ];
+}
