@@ -4,6 +4,7 @@ on:
     inputs:
       run: {description: 'Run id of the app build', required: true}
       tag: {description: 'Its prerelease tag', required: true}
+      gpu: {description: 'Emulator graphics', default: swiftshader_indirect}
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -19,16 +20,20 @@ jobs:
           P=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator; export PATH=$P:$PATH ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           yes | sdkmanager --install emulator platform-tools "$IMG" > sdk.txt 2>&1 || tail sdk.txt
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
-          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.txt 2>&1 &)
-          timeout 150 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emu.txt; ls -la $ANDROID_AVD_HOME; exit 1; }
-          adb shell settings put global window_animation_scale 0; adb logcat -c
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ inputs.gpu }} -memory 4096 -cores 4 > emu.txt 2>&1 &)
+          timeout 150 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emu.txt; exit 1; }
+          set +e
+          sleep 15; adb shell settings put global window_animation_scale 0; adb logcat -c
           adb install -g app-x86_64-release.apk
-          I=app.seamline.seamline; adb shell am start -W -n $I/.MainActivity; sleep 15; adb exec-out screencap -p > s1.png
-          read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
-          tap() { adb shell input tap $((W*$1/100)) $((H*$2/100)); sleep 4; }
-          tap 50 45; adb exec-out screencap -p > s2.png; adb shell input keyevent BACK; sleep 2
-          tap 50 92; adb exec-out screencap -p > s3.png
-          adb shell am force-stop $I; adb shell am start -W -n $I/.MainActivity; sleep 8
-          adb shell pidof $I && echo ALIVE; adb logcat -d > log.txt; grep -E "FATAL EXCEPTION|E/flutter|E flutter|Seamline|alerts:|book:" log.txt | head -40 || true
-          gh release upload "$TAG" s1.png s2.png s3.png -R "$GITHUB_REPOSITORY" --clobber
-          adb shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
+          I=app.seamline.seamline; A="timeout 40 adb"
+          shot() { $A shell screencap -p /sdcard/$1.png && $A pull /sdcard/$1.png . >/dev/null; $A shell pidof $I >/dev/null && echo "$1: app is running" || echo "$1: app is NOT running"; }
+          tap() { $A shell input tap $((W*$1/100)) $((H*$2/100)); sleep 6; }
+          $A shell am start -W -n $I/.MainActivity; sleep 12; shot s1
+          read W H < <($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+          tap 50 45; shot s2; $A shell input keyevent BACK; sleep 3
+          tap 50 92; shot s3
+          $A shell am force-stop $I; $A shell am start -W -n $I/.MainActivity; sleep 10; shot s4
+          $A logcat -d > log.txt; grep -E "FATAL EXCEPTION|F DEBUG|I flutter|E flutter" -A3 log.txt | head -60
+          echo "--- emulator"; tail -25 emu.txt; free -m
+          gh release upload "$TAG" s?.png -R "$GITHUB_REPOSITORY" --clobber
+          [ -s s4.png ] && $A shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
