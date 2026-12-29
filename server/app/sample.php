@@ -42,7 +42,7 @@ final class Sample {
             $B[$b['bt']] ??= ['r' => 0, 'b' => 0, 'f' => 0, 's' => 0, 'how' => 'not out']; $W[$b['bw']] ??= ['b' => 0, 'r' => 0, 'w' => 0, 'm' => 0];
             $tot += $b['r'];
             if ($b['k'] === 'wide') { $ex++; $W[$b['bw']]['r']++; } else { $leg++; $W[$b['bw']]['b']++; $W[$b['bw']]['r'] += $b['r']; $p = &$B[$b['bt']]; $p['b']++; $p['r'] += $b['r']; if ($b['r'] === 4) $p['f']++; if ($b['r'] === 6) $p['s']++;
-                if ($b['k'] === 'wicket') { $w++; $p['how'] = $b['how']; if (!str_starts_with($b['how'], 'run')) $W[$b['bw']]['w']++; $fow[] = ['fall' => "{$b['over']}.{$b['ball']} ov", 'balwer' => $b['bw'], 'batsman' => "{$b['bt']} {$p['r']}", 'score' => "$tot/$w"]; } unset($p); }
+                if ($b['k'] === 'wicket') { $w++; $p['how'] = $b['how']; if (!str_starts_with($b['how'], 'run')) $W[$b['bw']]['w']++; $fow[] = ['fall' => "{$b['over']}.{$b['ball']} ov", 'balwer' => $b['bw'], 'batsman' => "{$b['bt']} {$p['r']}", 'score' => "$tot/$w"]; } unset($p); if ($b['k'] === 'wicket' && $w < 10) $B[$bat[$w + 1]] ??= ['r' => 0, 'b' => 0, 'f' => 0, 's' => 0, 'how' => 'not out']; }
             $com[] = ['balls' => (string)$b['ball'], 'overs' => "{$b['over']}.{$b['ball']}", 'ended' => 'No'] + self::text($b);
         }
         $rows = [];

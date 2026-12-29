@@ -115,7 +115,7 @@ class LeagueBall extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = leagueColors(label);
-    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: CustomPaint(painter: _BallPaint(c[0], c[1]), child: Padding(padding: EdgeInsets.symmetric(horizontal: size * .1), child: Center(child: FittedBox(child: Text(label, textScaler: TextScaler.noScaling, style: st(size * .36, 800, Colors.white, f: 'SofiaC')))))));
+    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: CustomPaint(painter: _BallPaint(c[0], c[1]), child: Padding(padding: EdgeInsets.symmetric(horizontal: size * .1), child: Center(child: FittedBox(child: Text(label, textScaler: TextScaler.noScaling, style: st(size * .36, 800, Colors.white, f: 'SofiaC'))))))));
   }
 }
 
@@ -132,7 +132,8 @@ class _Shield extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final x = z.width / 2, r = x * .94;
-    double X(double v) => x + v * r, Y(double v) => z.height / 2 + v * r * .98;
+    double X(double v) => x + v * r;
+    double Y(double v) => z.height / 2 + v * r * .98;
     final p = Path()..moveTo(X(0), Y(-1.02))..quadraticBezierTo(X(.5), Y(-.78), X(.92), Y(-.8))..lineTo(X(.92), Y(.1))..quadraticBezierTo(X(.88), Y(.75), X(0), Y(1.04))..quadraticBezierTo(X(-.88), Y(.75), X(-.92), Y(.1))..lineTo(X(-.92), Y(-.8))..quadraticBezierTo(X(-.5), Y(-.78), X(0), Y(-1.02))..close();
     c.drawPath(p, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b]).createShader(Offset.zero & z));
     c.drawPath(p, Paint()..style = PaintingStyle.stroke..strokeWidth = math.max(.8, r * .06)..color = const Color(0x66FFFFFF));

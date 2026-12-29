@@ -14,7 +14,7 @@ class W:
         except urllib.error.HTTPError as e: x=e
         b=x.read().decode('utf8','replace'); m=re.search(r'name="_t" value="(\w+)"',b); s.t=m[1] if m else s.t; s.h=x.headers; return x.status,b
 def sql(q): return subprocess.run(['mariadb','-S','/tmp/seamdb/s.sock',DB,'-N','-e',q],capture_output=True,text=True).stdout.strip()
-subprocess.run(['bash','/home/user/seam/tests/up.sh',str(P),DB],check=True)
+subprocess.run(['bash',__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'up.sh'),str(P),DB],check=True)
 a=W(); g=lambda p,w=None:json.loads((w or a).r(p)[1])
 ck('api before install',a.r('/api/config')[0]==503); ck('install page','install karein' in a.r('/')[1])
 F=dict(name=DB,user='sm',dbpass='smpass',host='127.0.0.1:3399',email='a@x.pk',**{'pass':'lambi-chabi-9'})

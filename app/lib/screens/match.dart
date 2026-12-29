@@ -50,7 +50,7 @@ class _Head extends StatelessWidget {
   const _Head(this.m);
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context), a = App.of(context), i = m.now, scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3), top = MediaQuery.paddingOf(context).top, tall = 306.0 + 56 * (scale - 1) * 2;
+    final p = Pal.of(context), a = App.of(context), i = m.now, scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3), top = MediaQuery.paddingOf(context).top, tall = 306.0 + 112 * (scale - 1) + (m.innings.length > 2 ? 52 : (m.innings.length == 2 ? 14 : 0));
     final side = i == null ? m.home : m.sideOf(i), other = i == null ? m.away : m.bowlingTo(i), back = m.innings.where((x) => x.home != (i?.home ?? true)).toList(), on = a.bells.contains(m.id);
     const glass = Color(0x8C0D0A14);
     Widget team(Side s, String score) => SizedBox(width: 98, child: Column(children: [Badge.side(s, size: 62), const SizedBox(height: 7), Text(s.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: st(15.5, 700, Colors.white, h: 1.08)), if (score.isNotEmpty) Text(score, style: st(18, 700, Colors.white, f: 'SofiaC'))]));
@@ -144,7 +144,7 @@ Widget _row(BuildContext c, String name, List<String> v, {bool head = false, int
       Row(children: [Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: head ? st(13.5, 700, p.mu) : st(16.5, 700, p.tx))), if (dot) Semantics(label: 'on strike', child: Container(margin: const EdgeInsets.only(left: 7), width: 8, height: 8, decoration: BoxDecoration(color: goldInk(p), shape: BoxShape.circle)))]),
       if (sub != null && sub.isNotEmpty) Text(sub, style: st(13.5, 500, p.mu, h: 1.2)),
     ])),
-    for (var i = 0; i < 5; i++) SizedBox(width: w[i], child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(v[i], style: head ? st(13.5, 600, p.mu) : st(i == strong ? 19 : 16, i == strong ? 800 : 500, i == strong ? p.tx : p.mu, f: 'SofiaC')))),
+    for (var i = 0; i < 5; i++) Container(width: w[i], padding: const EdgeInsets.only(left: 5), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(v[i], style: head ? st(13.5, 600, p.mu) : st(i == strong ? 19 : 16, i == strong ? 800 : 500, i == strong ? p.tx : p.mu, f: 'SofiaC')))),
   ]));
 }
 
@@ -211,7 +211,7 @@ class _Over extends StatelessWidget {
     final p = Pal.of(context), s = st(14.5, 600, p.mu);
     final runs = '${o.runs} ${o.runs == 1 ? 'run' : 'runs'}${o.wickets > 0 ? ', ${o.wickets} ${o.wickets == 1 ? 'wicket' : 'wickets'}' : ''}';
     return Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 10), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 16, 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Expanded(child: Text(App.of(context).com == Lang.ur ? 'Over ${o.over} mukammal' : 'End of over ${o.over}', style: st(17, 800, p.tx))), Text(runs, style: st(16, 800, goldInk(p)))]), const SizedBox(height: 9),
+      Row(children: [Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(App.of(context).com == Lang.ur ? 'Over ${o.over} mukammal' : 'End of over ${o.over}', style: st(17, 800, p.tx)))), const SizedBox(width: 10), Text(runs, style: st(16, 800, goldInk(p)))]), const SizedBox(height: 9),
       Row(children: [Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [for (final b in o.balls) BallChip(b, size: 27)])), if (o.score.isNotEmpty) Text(o.score, style: st(27, 800, p.tx, f: 'SofiaX'))]),
       Divider(color: p.line, height: 20), Wrap(spacing: 18, runSpacing: 3, children: [for (final b in o.batters) Text(b, style: s), Text(o.bowler, style: s)]),
     ])));

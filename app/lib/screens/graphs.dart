@@ -65,7 +65,7 @@ class _WormChartState extends State<_WormChart> {
     final p = Pal.of(context), t = touch;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr(context, 'Runs by over', 'Over ke sath runs'), style: st(18, 800, p.tx)),
-      SizedBox(height: 25, child: t == null ? Text(tr(context, 'Touch the graph to compare any over', 'Kisi bhi over par ungli rakhein'), style: st(14, 500, p.mu)) : Row(children: [Text('Over ${t.toStringAsFixed(0)}', style: st(14.5, 700, p.mu)), for (final w in widget.l) if (t <= w.end + .5) ...[const SizedBox(width: 14), Container(width: 11, height: 11, decoration: BoxDecoration(color: seriesOf(w.home, p), borderRadius: BorderRadius.circular(3))), const SizedBox(width: 6), Text('${w.label} ${w.totalAt(t)}', style: st(14.5, 800, p.tx))]])),
+      SizedBox(height: 25, child: t == null ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr(context, 'Touch the graph to compare any over', 'Kisi bhi over par ungli rakhein'), style: st(14, 500, p.mu))) : Row(children: [Text('Over ${t.toStringAsFixed(0)}', style: st(14.5, 700, p.mu)), for (final w in widget.l) if (t <= w.end + .5) ...[const SizedBox(width: 14), Container(width: 11, height: 11, decoration: BoxDecoration(color: seriesOf(w.home, p), borderRadius: BorderRadius.circular(3))), const SizedBox(width: 6), Text('${w.label} ${w.totalAt(t)}', style: st(14.5, 800, p.tx))]])),
       const SizedBox(height: 6),
       LayoutBuilder(builder: (c, z) {
         void at(Offset o) => setState(() => touch = ((o.dx - _Line.left) / (z.maxWidth - _Line.left - _Line.right) * widget.overs).clamp(0, widget.overs).roundToDouble());
@@ -91,7 +91,8 @@ class _Line extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final hi = l.map((w) => w.at.last.$2).reduce(math.max), step = hi <= 80 ? 20 : (hi <= 220 ? 50 : 100), top = math.max(step, ((hi + step * .12) / step).ceil() * step), h = z.height - 26, w = z.width - left - right;
-    double X(double o) => left + w * (o / overs).clamp(0, 1), Y(num r) => 6 + (h - 6) * (1 - r / top);
+    double X(double o) => left + w * (o / overs).clamp(0, 1);
+    double Y(num r) => 6 + (h - 6) * (1 - r / top);
     final g = Paint()..color = p.line..strokeWidth = 1, ink = st(13, 600, p.mu, f: 'SofiaC');
     for (var r = 0; r <= top; r += step) { c.drawLine(Offset(left, Y(r)), Offset(left + w, Y(r)), g); _text(c, '$r', Offset(left - 7, Y(r)), ink, ax: 1); }
     final every = overs <= 10 ? 2 : (overs <= 20 ? 5 : (overs <= 50 ? 10 : (overs / 5).ceil()));

@@ -23,9 +23,9 @@ class LeaguesScreen extends StatelessWidget {
           final scale = MediaQuery.textScalerOf(c).scale(1).clamp(1.0, 1.3);
           return ListView(padding: const EdgeInsets.only(bottom: navSpace), children: [
             if (bad) Offline(again, small: true),
-            GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 16), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.13 / scale, children: [for (final l in big) _Big(l)]),
+            GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 16), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: MediaQuery.sizeOf(c).width / 2 / (168 + 100 * (scale - 1)), children: [for (final l in big) _Big(l)]),
             Heading(tr(c, 'More leagues', 'Aur leagues')),
-            GridView.count(crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 12), mainAxisSpacing: 8, crossAxisSpacing: 4, childAspectRatio: .88 / (1 + (scale - 1) * .4), children: [for (final l in rest) LeagueDot(l)]),
+            GridView.count(crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 12), mainAxisSpacing: 8, crossAxisSpacing: 4, childAspectRatio: MediaQuery.sizeOf(c).width / 4 / (96 + 26 * (scale - 1)), children: [for (final l in rest) LeagueDot(l)]),
             if (others.isNotEmpty) Heading(tr(c, 'Everything else', 'Baqi sab')),
             for (final l in others) ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 20), leading: LeagueBall(l.short, size: 40), title: Text(l.name, style: st(16, 600, Pal.of(c).tx)), trailing: l.live > 0 ? const LivePill() : Icon(Icons.chevron_right_rounded, color: Pal.of(c).mu), onTap: () => openLeague(c, l)),
           ]);
@@ -42,7 +42,7 @@ class _Big extends StatelessWidget {
     return Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: const Color(0x33FFFFFF)), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, end])), child: InkWell(borderRadius: BorderRadius.circular(26), onTap: () => openLeague(context, l), child: Stack(children: [
       Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(26), child: const CustomPaint(painter: CornerSeam()))),
       Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [LeagueBall(l.short, size: 54), const Spacer(), if (l.live > 0) const LivePill() else if (on) const Icon(Icons.check_circle_rounded, color: Color(0xCCFFFFFF), size: 25)]),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [LeagueBall(l.short, size: 54), const SizedBox(width: 6), Expanded(child: Align(alignment: Alignment.topRight, child: l.live > 0 ? const FittedBox(child: LivePill()) : on ? const Icon(Icons.check_circle_rounded, color: Color(0xCCFFFFFF), size: 25) : null))]),
         const Spacer(), Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(16.5, 800, Colors.white, h: 1.12)), const SizedBox(height: 3), Text(l.country, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(13.5, 600, const Color(0xE6FFFFFF))),
       ])),
     ]))));

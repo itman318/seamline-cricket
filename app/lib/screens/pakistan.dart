@@ -43,7 +43,7 @@ class Season extends StatelessWidget {
   const Season(this.items, {super.key, this.today});
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context), now = today ?? DateTime.now(), scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+    final p = Pal.of(context), now = today ?? clock().toLocal(), scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
     var from = items.first.from, to = items.first.to;
     for (final i in items) { if (i.from.isBefore(from)) from = i.from; if (i.to.isAfter(to)) to = i.to; }
     from = DateTime(from.year, from.month);
@@ -63,12 +63,12 @@ class Season extends StatelessWidget {
         for (var i = 0; i < items.length; i++) () {
           final it = items[i], a = w * pos(it.from), b = w * pos(it.to.add(const Duration(days: 1))), live = !now.isBefore(it.from) && now.isBefore(it.to.add(const Duration(days: 1)));
           final tp = TextPainter(text: TextSpan(text: it.name, style: style), textScaler: MediaQuery.textScalerOf(context), textDirection: TextDirection.ltr)..layout();
-          final tw = tp.width, inside = b - a > tw + 16, left = !inside && a > tw + 8;
+          final tw = tp.width, inside = b - a > tw + 16, left = !inside && a > tw + 8 && (b + 7 + tw > w || pos(it.from) > t);
           tp.dispose();
           final y = 26 * scale + i * row;
           return Positioned(left: 0, right: 0, top: y, height: row - 6, child: Stack(clipBehavior: Clip.none, children: [
             Positioned(left: a, width: b - a, top: 0, bottom: 0, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: live ? cherry : (p.dark ? const Color(0xFF4A3E5C) : const Color(0xFFD9CFE2)), borderRadius: BorderRadius.circular(12)), child: inside ? Text(it.name, maxLines: 1, style: live ? style.copyWith(color: Colors.white) : style) : null)),
-            if (!inside) Positioned(left: left ? a - tw - 7 : b + 7, top: 0, bottom: 0, child: Center(child: Text(it.name, maxLines: 1, style: style))),
+            if (!inside) Positioned(left: left ? a - tw - 7 : b + 7, top: 0, bottom: 0, child: Center(child: ColoredBox(color: p.dark ? const Color(0xFF1F1929) : p.card, child: Text(it.name, maxLines: 1, style: style)))),
           ]));
         }(),
         if (on) Positioned(left: w * t - 4, top: 19 * scale, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: goldInk(p), shape: BoxShape.circle))),

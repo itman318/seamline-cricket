@@ -1,5 +1,5 @@
 <?php
-foreach (['core','classify','normalize'] as $f) require "/home/user/seam/server/app/$f.php";
+foreach (['core','classify','normalize'] as $f) require __DIR__ . "/../server/app/$f.php";
 $bad=0; function ck($n,$c,$x=null){global $bad; if(!$c){$bad++; echo "FAIL $n ",json_encode($x),"\n";}}
 // shapes copied in form from the provider's documentation page
 $ev=['event_key'=>'767','event_date_start'=>'2022-03-12','event_time'=>'04:30','event_home_team'=>'Jharkhand','event_away_team'=>'Nagaland','event_service_home'=>'132/2','event_service_away'=>'','event_home_final_result'=>'880','event_away_final_result'=>'289','event_status'=>'Stumps','event_status_info'=>'Day 4','league_name'=>'Ranji Trophy','league_key'=>'728','event_live'=>'1','event_type'=>'First-class','event_stadium'=>null,

@@ -67,14 +67,14 @@ class Hero2 extends StatelessWidget {
       const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B0812), Color(0x000B0812), Color(0x8C0B0812), Color(0xE60B0812), Color(0xF50B0812)], stops: [0, .36, .6, .78, 1])))),
       Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0x33FFFFFF))))),
       Material(type: MaterialType.transparency, child: InkWell(onTap: () => openMatch(context, m), child: Container(width: double.infinity, constraints: const BoxConstraints(minHeight: 282), padding: const EdgeInsets.fromLTRB(10, 13, 10, 16), child: Column(children: [
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 44), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const LivePill(), const SizedBox(width: 9), Flexible(child: Text([m.title, if (m.venue.isNotEmpty) m.venue].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14, 700, Colors.white)))])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 44), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [m.status == 'break' ? LivePill(text: m.statusText.isEmpty ? 'Break' : m.statusText, live: false) : const LivePill(), const SizedBox(width: 9), Flexible(child: Text([m.title, if (m.venue.isNotEmpty) m.venue].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14, 700, Colors.white)))])),
         const SizedBox(height: 66),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           team(side),
           Expanded(child: Column(children: [
             FittedBox(child: Text(i?.score ?? '-', style: st(60, 900, Colors.white, f: 'SofiaX', h: 1))),
             const SizedBox(height: 4),
-            Text([if (i?.o != null) '${i!.o} ov', if (m.target != null) 'target ${m.target}'].join(', '), textAlign: TextAlign.center, style: st(14, 600, Colors.white)),
+            Text([if (i?.o != null) '${i!.o} ov'].join(', '), maxLines: 1, textAlign: TextAlign.center, style: st(14, 600, Colors.white)),
           ])),
           team(other),
         ]),
@@ -91,7 +91,7 @@ class LeagueRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(height: 90 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.2), child: Fresh<List<League>>(load: (s) => s.leagues(), builder: (c, d, bad, again) {
         final l = (d ?? const <League>[]).where((x) => x.category == 'league').toList();
-        return ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), itemCount: l.length, itemBuilder: (c, i) => LeagueDot(l[i], width: 72));
+        return ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), itemCount: l.length, itemBuilder: (c, i) => LeagueDot(l[i], width: 84));
       }));
 }
 
@@ -104,13 +104,15 @@ class LeagueDot extends StatelessWidget {
     final p = Pal.of(context);
     return SizedBox(width: width, child: Semantics(button: true, label: l.name, excludeSemantics: true, child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => openLeague(context, l), child: Column(children: [
       Stack(clipBehavior: Clip.none, children: [LeagueBall(l.short, size: 58), if (l.live > 0) Positioned(right: -1, top: -1, child: Container(width: 15, height: 15, decoration: BoxDecoration(color: cherry, shape: BoxShape.circle, border: Border.all(color: p.bg, width: 2.5))))]),
-      const SizedBox(height: 6), Text(placeOf(l), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(13, 600, p.tx)),
+      const SizedBox(height: 6), Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown, child: Text(placeOf(l), maxLines: 1, style: st(13, 600, p.tx)))),
     ]))));
   }
 }
 
 String placeOf(League l) {
   const s = {'United Arab Emirates': 'UAE', 'United States': 'USA', 'West Indies': 'Caribbean'};
+  if (const ['100', '100W', 'T20', 'SS', 'GSL'].contains(l.short)) return l.name;
+  if (l.short == 'T10') return 'Abu Dhabi';
   final c = s[l.country] ?? l.country;
   return c.isEmpty ? l.name : (l.group == 'women' ? '$c women' : c);
 }

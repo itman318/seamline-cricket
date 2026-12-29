@@ -77,7 +77,7 @@ class SampleSource implements Source {
       legal++; q[0]++; p[0] += b.r; p[1]++;
       if (b.r == 4) p[2]++;
       if (b.r == 6) p[3]++;
-      if (b.k == 'wicket') { w++; how[b.batter] = h; if (!h.startsWith('run')) q[2]++; falls.add(Fall(b.o, '$tot/$w', '${b.batter} ${p[0]}')); }
+      if (b.k == 'wicket') { w++; how[b.batter] = h; if (!h.startsWith('run')) q[2]++; falls.add(Fall(b.o, '$tot/$w', '${b.batter} ${p[0]}')); if (w < 10) B.putIfAbsent(bat[w + 1], () => [0, 0, 0, 0]); }
     }
     return Innings(home: home, n: n, r: tot, w: w, o: oversOf(legal), bat: [for (final e in B.entries) Bat(e.key, how[e.key] ?? 'not out', !how.containsKey(e.key), e.value[0], e.value[1], e.value[2], e.value[3])],
         bowl: [for (final e in W.entries) Bowl(e.key, oversOf(e.value[0]), 0, e.value[1], e.value[2])], extras: ex, extrasText: 'w $ex', falls: falls, balls: keep ? [for (final (b, _) in all) b] : const []);

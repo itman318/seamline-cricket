@@ -15,9 +15,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: 3.50.4, cache: true}
-      - name: Android folder, first time only
-        if: ${{ hashFiles('app/android/app/build.gradle.kts') == '' }}
-        run: flutter create --platforms=android --org app.seamline --project-name seamline . && rm -f test/widget_test.dart
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos 2>&1 | tee analyze.txt; exit ${PIPESTATUS[0]}
         shell: bash
@@ -34,5 +31,21 @@ jobs:
           path: |
             app/*.txt
             app/test/shots
-            app/android
-            app/pubspec.lock
+  apk:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: {run: {working-directory: app}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: gradle}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.50.4, cache: true}
+      - run: flutter pub get
+      - run: flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm --build-number ${{ github.run_number }}
+      - run: |
+          T=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for f in build/app/outputs/flutter-apk/*-release.apk; do $T/apksigner verify --print-certs "$f"; $T/aapt2 dump badging "$f" | grep -E "^package|label|permission|native"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: app/build/app/outputs/flutter-apk/*-release.apk}

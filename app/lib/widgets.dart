@@ -30,11 +30,12 @@ class Panel extends StatelessWidget {
 
 class LivePill extends StatelessWidget {
   final String text;
-  const LivePill({super.key, this.text = 'LIVE'});
+  final bool live;
+  const LivePill({super.key, this.text = 'LIVE', this.live = true});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 3, 10, 3), decoration: BoxDecoration(color: cherry, borderRadius: BorderRadius.circular(20)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)), const SizedBox(width: 5), Text(text, style: st(11.5, 800, Colors.white))]),
+        padding: const EdgeInsets.fromLTRB(8, 3, 10, 3), decoration: BoxDecoration(color: live ? cherry : gold, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [if (live) Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)), SizedBox(width: live ? 5 : 2), Text(text, style: st(11.5, 800, live ? Colors.white : const Color(0xFF2A1A02)))]),
       );
 }
 
@@ -46,13 +47,13 @@ class Chips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(children: [
         for (var i = 0; i < items.length; i++)
           Padding(padding: const EdgeInsets.only(right: 8), child: Semantics(selected: i == at, button: true, child: Material(color: i == at ? p.tx : p.chip, borderRadius: BorderRadius.circular(22), child: InkWell(borderRadius: BorderRadius.circular(22), onTap: () => onPick(i), child: Container(constraints: const BoxConstraints(minHeight: 42), alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(items[i], style: st(14.5, 700, i == at ? p.bg : p.tx))))))),
       ]),
-    );
+    ));
   }
 }
 
@@ -146,8 +147,11 @@ class Waiting extends StatelessWidget {
 
 String two(int n) => n.toString().padLeft(2, '0');
 String clockOf(DateTime d) { final t = d.toLocal(); return '${t.hour % 12 == 0 ? 12 : t.hour % 12}:${two(t.minute)} ${t.hour < 12 ? 'AM' : 'PM'}'; }
+/// The clock behind "Today" and "Tomorrow"; tests set their own.
+DateTime Function() clock = DateTime.now;
+
 String dayOf(BuildContext c, DateTime d) {
-  final t = d.toLocal(), n = DateTime.now(), k = DateTime(t.year, t.month, t.day).difference(DateTime(n.year, n.month, n.day)).inHours / 24;
+  final t = d.toLocal(), n = clock().toLocal(), k = DateTime(t.year, t.month, t.day).difference(DateTime(n.year, n.month, n.day)).inHours / 24;
   final i = k.round();
   if (i == 0) return tr(c, 'Today', 'Aaj');
   if (i == 1) return tr(c, 'Tomorrow', 'Kal');
@@ -233,11 +237,11 @@ class PointsTable extends StatelessWidget {
     final h = st(13, 600, p.mu), n = st(15.5, 500, p.mu, f: 'SofiaC');
     Widget line(List<Widget> c, {bool on = false}) => Container(margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1), padding: const EdgeInsets.fromLTRB(8, 5, 8, 5), decoration: BoxDecoration(color: on ? gold.withValues(alpha: .13) : null, borderRadius: BorderRadius.circular(10)), child: Row(children: c));
     return Column(children: [
-      line([Expanded(child: Text('Team', style: h)), for (final x in ['P', 'W', 'L', 'D']) cell(x, 26, h), if (nrr) cell('NRR', 48, h), cell('Pts', 40, h)]),
+      line([Expanded(child: Text('Team', style: h)), for (final x in ['P', 'W', 'L', 'D']) cell(x, 23, h), if (nrr) cell('NRR', 46, h), cell('Pts', 34, h)]),
       for (final r in rows) line(on: r.place <= top, [
-        SizedBox(width: 20, child: Text('${r.place}', style: st(14, 700, r.place <= top ? goldInk(p) : p.mu, f: 'SofiaC'))), Badge(r.team, countryOf(r.team), size: 23), const SizedBox(width: 9),
+        SizedBox(width: 18, child: Text('${r.place}', style: st(14, 700, r.place <= top ? goldInk(p) : p.mu, f: 'SofiaC'))), Badge(r.team, countryOf(r.team), size: 23), const SizedBox(width: 8),
         Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(15.5, r.place <= top ? 700 : 600, p.tx))),
-        for (final x in [r.played, r.won, r.lost, r.drawn]) cell(x.isEmpty ? '-' : x, 26, n), if (nrr) cell(r.nrr, 48, n), cell(r.points, 40, st(18, 800, p.tx, f: 'SofiaC')),
+        for (final x in [r.played, r.won, r.lost, r.drawn]) cell(x.isEmpty ? '-' : x, 23, n), if (nrr) cell(r.nrr, 46, n), cell(r.points, 34, st(18, 800, p.tx, f: 'SofiaC')),
       ]),
     ]);
   }

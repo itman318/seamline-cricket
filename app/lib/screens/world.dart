@@ -27,10 +27,10 @@ class _WorldScreenState extends State<WorldScreen> {
       Chips([tr(context, 'Men', 'Men'), tr(context, 'Women', 'Women'), 'A teams', 'Under-19'], g, (i) => setState(() => g = i)),
       const SizedBox(height: 14),
       Expanded(child: ListView(padding: const EdgeInsets.only(bottom: navSpace), children: [
-        GridView.count(crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 10), mainAxisSpacing: 6, crossAxisSpacing: 2, childAspectRatio: .93 / (1 + (scale - 1) * .4), children: [
+        GridView.count(crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(horizontal: 10), mainAxisSpacing: 6, crossAxisSpacing: 2, childAspectRatio: MediaQuery.sizeOf(context).width / 4 / (96 + 26 * (scale - 1)), children: [
           for (final c in list) Semantics(button: true, label: c, excludeSemantics: true, child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TeamScreen(c, groups[g]))), child: Column(children: [
             Stack(clipBehavior: Clip.none, children: [Badge(c, c, size: 57), if (a.teams.contains(c)) Positioned(right: -3, top: -3, child: Container(width: 22, height: 22, decoration: BoxDecoration(color: cherry, shape: BoxShape.circle, border: Border.all(color: p.bg, width: 2)), child: const Icon(Icons.check_rounded, size: 14, color: Colors.white)))]),
-            const SizedBox(height: 6), Text(nice(c), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(13.5, 600, p.tx)),
+            const SizedBox(height: 6), Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown, child: Text(nice(c), maxLines: 1, style: st(13.5, 600, p.tx)))),
           ]))),
         ]),
         Center(child: TextButton(onPressed: () => setState(() => all = !all), child: Text(all ? tr(context, 'Show fewer', 'Kam dikhayein') : tr(context, 'All ${_first.length + rest.length} countries', 'Saare ${_first.length + rest.length} mulk'), style: st(15.5, 700, goldInk(p))))),

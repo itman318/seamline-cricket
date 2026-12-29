@@ -6,3 +6,4 @@ build/
 test/failures/
 android/key.properties
 android/*.jks
+test/shots/

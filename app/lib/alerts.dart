@@ -40,7 +40,7 @@ class Alerts with WidgetsBindingObserver {
   Timer? _d;
   void _soon() { _d?.cancel(); _d = Timer(const Duration(seconds: 1), book); }
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) { if (s == AppLifecycleState.resumed) _arm(); else if (s == AppLifecycleState.paused) _t?.cancel(); }
+  void didChangeAppLifecycleState(AppLifecycleState state) { if (state == AppLifecycleState.resumed) _arm(); else if (state == AppLifecycleState.paused) _t?.cancel(); }
   void _arm() { _t?.cancel(); _t = Timer.periodic(const Duration(seconds: 25), (_) => look()); look(); book(); }
 
   static int _id(String s) => s.codeUnits.fold(7, (a, c) => (a * 31 + c) & 0x3fffffff);

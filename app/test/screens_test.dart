@@ -12,6 +12,7 @@ import 'package:seamline/screens/leagues.dart';
 import 'package:seamline/screens/match.dart';
 import 'package:seamline/screens/world.dart';
 import 'package:seamline/source.dart';
+import 'package:seamline/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Every screen is drawn at a phone's size, checked for overflow, and saved as a picture to look at.
@@ -34,7 +35,8 @@ Future<void> fonts() async {
 
 void main() {
   setUpAll(fonts);
-  final noon = DateTime.utc(2026, 12, 29, 12);
+  final noon = DateTime.utc(2026, 12, 29, 16, 25);
+  setUp(() => clock = () => noon);
 
   Future<void> shot(WidgetTester t, String name, Widget home, {Size size = const Size(360, 800), Map<String, Object> prefs = const {}, Source? source, double text = 1, Future<void> Function(WidgetTester)? act}) async {
     SharedPreferences.setMockInitialValues(prefs);
