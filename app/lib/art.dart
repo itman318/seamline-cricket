@@ -28,7 +28,7 @@ class BallShot extends StatelessWidget {
   Widget build(BuildContext context) {
     final px = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     Widget img(String n, [Color? c]) => Image.asset('assets/ball/$n.webp', width: size, height: size, cacheWidth: math.min(960, px), color: c, colorBlendMode: c == null ? null : BlendMode.modulate, gaplessPlayback: true, filterQuality: FilterQuality.medium);
-    return ExcludeSemantics(child: tint == null ? img(kind) : Stack(children: [img('grey', tint), img('thread')]));
+    return ExcludeSemantics(child: tint == null ? img(kind) : Stack(children: [ClipOval(clipper: const _Round(), child: img('grey', tint)), img('thread')]));
   }
 }
 
@@ -48,8 +48,16 @@ class _Small extends StatelessWidget {
   Widget build(BuildContext context) {
     final px = math.min(256, (size * MediaQuery.devicePixelRatioOf(context)).ceil());
     Widget img(String n, [Color? c]) => Image.asset('assets/ball/$n.webp', width: size, height: size, cacheWidth: px, color: c, colorBlendMode: c == null ? null : BlendMode.modulate, gaplessPlayback: true, filterQuality: FilterQuality.medium);
-    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: Stack(children: [img('grey-s', c), img('thread-s')])));
+    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: Stack(children: [ClipOval(clipper: const _Round(), child: img('grey-s', c)), img('thread-s')])));
   }
+}
+/// Just outside the ball. New Android phones draw a hairline along the edge of a tinted picture; this cuts it off.
+class _Round extends CustomClipper<Rect> {
+  const _Round();
+  @override
+  Rect getClip(Size z) => (Offset.zero & z).deflate(z.width * .012);
+  @override
+  bool shouldReclip(_Round o) => false;
 }
 Color leatherOf(String league) => Color.lerp(leagueColors(league)[0], Colors.white, .12)!;
 

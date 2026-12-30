@@ -31,7 +31,7 @@ class MoreScreen extends StatelessWidget {
         for (final n in names) ListTile(leading: Badge(n, countryOf(n), size: 28), title: Text(n, style: st(16, 400, p.tx)), trailing: IconButton(tooltip: tr(context, 'Unfollow', 'Hatayein'), icon: Icon(Icons.close_rounded, color: p.mu), onPressed: () => a.toggle('teams', n))),
       ]),
       group('Scores', [ListTile(leading: Icon(Icons.dns_outlined, color: p.mu), title: Text(tr(context, 'Score server', 'Scores ka server'), style: st(16, 400, p.tx)), subtitle: Text(a.source is ApiSource ? a.server : tr(context, 'Sample scores inside the app', 'App ke andar farzi scores'), maxLines: 2, overflow: TextOverflow.ellipsis, style: st(14, 400, p.mu)), trailing: Icon(Icons.chevron_right_rounded, color: p.mu), onTap: () => showDialog<void>(context: context, builder: (_) => const ServerDialog()))]),
-      Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Logo(size: 34), const SizedBox(height: 8), Text('${a.info.name} 1.2.0', style: st(14, 400, p.mu)), TextButton(onPressed: () => showLicensePage(context: context, applicationName: a.info.name, applicationVersion: '1.2.0'), child: Text(tr(context, 'Licences', 'Licences'), style: st(14, 400, p.mu)))])),
+      Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Logo(size: 34), const SizedBox(height: 8), Text('${a.info.name} 1.2.1', style: st(14, 400, p.mu)), TextButton(onPressed: () => showLicensePage(context: context, applicationName: a.info.name, applicationVersion: '1.2.1'), child: Text(tr(context, 'Licences', 'Licences'), style: st(14, 400, p.mu)))])),
     ]))]);
   }
 }
