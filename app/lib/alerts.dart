@@ -33,7 +33,7 @@ class Alerts with WidgetsBindingObserver {
     if (!ready) return;
     try { await _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission(); } catch (_) {}
   }
-  static const _details = NotificationDetails(android: AndroidNotificationDetails('scores', 'Scores', channelDescription: 'Match start, wickets and results', importance: Importance.high, priority: Priority.high, color: cherry));
+  static const _details = NotificationDetails(android: AndroidNotificationDetails('scores', 'Scores', channelDescription: 'Match start, wickets and results', importance: Importance.high, priority: Priority.high, color: leather));
 
   void start() { WidgetsBinding.instance.addObserver(this); app.addListener(_soon); _arm(); }
   void stop() { WidgetsBinding.instance.removeObserver(this); app.removeListener(_soon); _t?.cancel(); }

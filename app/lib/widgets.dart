@@ -5,70 +5,82 @@ import 'art.dart';
 import 'commentary.dart';
 import 'flags.dart';
 import 'models.dart';
+import 'screens/leagues.dart' show openLeague;
 import 'screens/match.dart';
 
-const double navSpace = 28;
+const double navSpace = 32, edge = 20;
 bool still(BuildContext c) => MediaQuery.disableAnimationsOf(c);
+double bigText(BuildContext c) => MediaQuery.textScalerOf(c).scale(1).clamp(1.0, 1.3);
+
+/// Draws its child on the dark ground whatever the theme, with light status bar icons.
+class Stage extends StatelessWidget {
+  final Widget child;
+  const Stage({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(value: bars(true, Pal.of(context).dark), child: Theme(data: themeOf(Pal.night), child: child));
+}
+SystemUiOverlayStyle bars(bool lightTop, bool dark) => SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: lightTop ? Brightness.light : Brightness.dark, systemNavigationBarColor: Colors.transparent, systemNavigationBarContrastEnforced: false, systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark);
 
 class Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsets pad;
   final VoidCallback? onTap;
-  final double radius;
-  const Panel({super.key, required this.child, this.pad = const EdgeInsets.all(16), this.onTap, this.radius = 18});
+  const Panel({super.key, required this.child, this.pad = const EdgeInsets.all(16), this.onTap});
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context), r = BorderRadius.circular(radius);
-    return Material(color: p.card, shape: RoundedRectangleBorder(borderRadius: r, side: p.dark ? BorderSide.none : BorderSide(color: p.line)), clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)));
+    final p = Pal.of(context);
+    return Material(color: p.card, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: p.dark ? BorderSide.none : BorderSide(color: p.line)), clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)));
   }
 }
 
-/// A coloured page header with a row of stitches along its lower edge. Everything inside takes colours that read on it.
-class Band extends StatelessWidget {
-  final Color? color;
-  final Widget child;
-  final bool seam;
-  const Band({super.key, this.color, required this.child, this.seam = true});
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.on(color ?? Pal.of(context).band);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: p.dark ? Brightness.light : Brightness.dark, systemNavigationBarColor: Colors.transparent, systemNavigationBarContrastEnforced: false, systemNavigationBarIconBrightness: Pal.of(context).dark ? Brightness.light : Brightness.dark),
-      child: Theme(data: themeOf(p), child: Material(color: p.bg, child: SafeArea(bottom: false, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        child,
-        if (seam) SizedBox(height: 13, child: CustomPaint(painter: SeamLine(p.tx.withValues(alpha: .42)))),
-      ])))),
-    );
-  }
-}
-
-class LivePill extends StatefulWidget {
+/// A red dot and one word. It breathes while play is on.
+class LiveMark extends StatefulWidget {
   final String text;
-  final bool live, bare; // bare: white, for tiles that are already coloured
-  const LivePill({super.key, this.text = 'LIVE', this.live = true, this.bare = false});
+  final bool live;
+  const LiveMark({super.key, this.text = 'Live', this.live = true});
   @override
-  State<LivePill> createState() => _LivePillState();
+  State<LiveMark> createState() => _LiveMarkState();
 }
 
-class _LivePillState extends State<LivePill> with SingleTickerProviderStateMixin {
-  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+class _LiveMarkState extends State<LiveMark> with SingleTickerProviderStateMixin {
+  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
   @override
   void didChangeDependencies() { super.didChangeDependencies(); widget.live && !still(context) ? a.repeat(reverse: true) : a.stop(); }
   @override
   void dispose() { a.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 3, 9, 3), decoration: BoxDecoration(color: widget.bare ? Colors.white : (widget.live ? cherry : brass), borderRadius: BorderRadius.circular(6)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (widget.live) FadeTransition(opacity: Tween(begin: 1.0, end: .25).animate(a), child: Container(width: 7, height: 7, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: widget.bare ? cherry : Colors.white, shape: BoxShape.circle))),
-          Text(widget.text, style: st(12, 800, widget.bare ? const Color(0xFFB81F2B) : (widget.live ? Colors.white : darkInk))),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    if (!widget.live) return Text(widget.text, style: st(14, 500, p.tx));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      FadeTransition(opacity: Tween(begin: 1.0, end: .3).animate(a), child: Container(width: 7, height: 7, margin: const EdgeInsets.only(right: 7), decoration: BoxDecoration(color: p.red, shape: BoxShape.circle))),
+      Text(widget.text, style: st(14, 500, p.red)),
+    ]);
+  }
 }
 
-/// The state of a match as a small tag, or nothing when there is nothing to say.
-Widget? stateTag(Match m) => m.status == 'live' ? const LivePill() : (m.status == 'break' ? LivePill(text: m.statusText.isEmpty ? 'Break' : m.statusText, live: false) : null);
+/// The state of a match in a word, or nothing when there is nothing to say.
+Widget? stateTag(Match m) => m.status == 'live' ? const LiveMark() : (m.status == 'break' ? LiveMark(text: m.statusText.isEmpty ? 'Break' : m.statusText, live: false) : null);
 
+/// Words with a line under the chosen one.
+class Tabs extends StatelessWidget {
+  final List<String> items;
+  final int at;
+  final ValueChanged<int> onPick;
+  const Tabs(this.items, this.at, this.onPick, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Container(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))), alignment: Alignment.centerLeft, child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: edge - 12), child: Row(children: [
+      for (var i = 0; i < items.length; i++) Semantics(selected: i == at, button: true, child: InkWell(onTap: () => onPick(i), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Container(
+        constraints: const BoxConstraints(minHeight: 46), alignment: Alignment.center, decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i == at ? p.tx : Colors.transparent, width: 1.6))),
+        child: Text(items[i], style: st(16, i == at ? 500 : 400, i == at ? p.tx : p.mu)),
+      )))),
+    ])));
+  }
+}
+
+/// Small choices inside a screen. Only the chosen one has a ground.
 class Chips extends StatelessWidget {
   final List<String> items;
   final int at;
@@ -77,13 +89,11 @@ class Chips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 16, right: 8),
-      child: Row(children: [
-        for (var i = 0; i < items.length; i++)
-          Padding(padding: const EdgeInsets.only(right: 8), child: Semantics(selected: i == at, button: true, child: Material(color: i == at ? p.act : p.chip, borderRadius: BorderRadius.circular(10), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => onPick(i), child: Container(constraints: const BoxConstraints(minHeight: 40), alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(items[i], style: st(15, 700, i == at ? p.onAct : p.tx))))))),
-      ]),
-    ));
+    return Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
+      for (var i = 0; i < items.length; i++) Semantics(selected: i == at, button: true, child: InkWell(borderRadius: BorderRadius.circular(20), onTap: () => onPick(i), child: Container(
+        constraints: const BoxConstraints(minHeight: 44), alignment: Alignment.center, child: Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7), decoration: BoxDecoration(color: i == at ? p.chip : Colors.transparent, borderRadius: BorderRadius.circular(20)), child: Text(items[i], style: st(15, i == at ? 500 : 400, i == at ? p.tx : p.mu))),
+      ))),
+    ])));
   }
 }
 
@@ -95,33 +105,30 @@ class Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Padding(padding: const EdgeInsets.fromLTRB(18, 24, 10, 10), child: Row(children: [
-      Expanded(child: Semantics(header: true, child: Text(text, style: hd(30, p.tx)))),
-      if (action != null) TextButton(onPressed: onAction, style: TextButton.styleFrom(foregroundColor: goldInk(p), minimumSize: const Size(48, 40)), child: Text(action!, style: st(15, 700, goldInk(p)))),
+    return Padding(padding: const EdgeInsets.fromLTRB(edge, 22, 10, 6), child: Row(children: [
+      Expanded(child: Semantics(header: true, child: Text(text, style: st(19, 500, p.tx, ls: -.2)))),
+      SizedBox(height: 40, child: action == null ? null : TextButton(onPressed: onAction, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)), child: Text(action!, style: st(15, 400, p.mu)))),
     ]));
   }
 }
 
-class RoundButton extends StatelessWidget {
+class Tool extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final Color? ink;
-  const RoundButton(this.icon, this.label, this.onTap, {super.key, this.ink});
+  const Tool(this.icon, this.label, this.onTap, {super.key, this.ink});
   @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return IconButton(onPressed: onTap, tooltip: label, icon: Icon(icon, size: 23, color: ink ?? p.tx), style: IconButton.styleFrom(backgroundColor: p.chip, minimumSize: const Size(44, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
-  }
+  Widget build(BuildContext context) => IconButton(onPressed: onTap, tooltip: label, icon: Icon(icon, size: 23, color: ink ?? Pal.of(context).tx), style: IconButton.styleFrom(minimumSize: const Size(44, 44)));
 }
 
-/// Screen title row used by the four main tabs.
-class TopTitle extends StatelessWidget {
+/// The name of a main screen, with its tools on the right.
+class PageTop extends StatelessWidget {
   final String text;
-  final List<Widget> actions;
-  const TopTitle(this.text, {super.key, this.actions = const []});
+  final List<Widget> tools;
+  const PageTop(this.text, {super.key, this.tools = const []});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(18, 10, 14, 12), child: Row(children: [Expanded(child: Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(text, maxLines: 1, style: hd(44, Pal.of(context).tx, w: 900))))), const SizedBox(width: 8), ...actions]));
+  Widget build(BuildContext context) => SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(edge, 10, 8, 8), child: Row(children: [Expanded(child: Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(text, maxLines: 1, style: st(28, 400, Pal.of(context).tx))))), const SizedBox(width: 8, height: 46), ...tools])));
 }
 
 class Note extends StatelessWidget {
@@ -133,11 +140,24 @@ class Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Padding(padding: const EdgeInsets.fromLTRB(32, 40, 32, 28), child: Column(children: [
-      Icon(icon, size: 40, color: p.dim), const SizedBox(height: 14),
-      Text(title, textAlign: TextAlign.center, style: hd(30, p.tx, h: 1)), const SizedBox(height: 6), Text(text, textAlign: TextAlign.center, style: st(15.5, 500, p.mu, h: 1.35)),
-      if (action != null) Padding(padding: const EdgeInsets.only(top: 18), child: FilledButton(onPressed: onAction, style: FilledButton.styleFrom(backgroundColor: p.act, foregroundColor: p.onAct, minimumSize: const Size(48, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Text(action!, style: st(15.5, 800, p.onAct)))),
+    return Padding(padding: const EdgeInsets.fromLTRB(36, 44, 36, 32), child: Column(children: [
+      Icon(icon, size: 32, color: p.mu), const SizedBox(height: 16),
+      Text(title, textAlign: TextAlign.center, style: st(20, 500, p.tx, h: 1.2)), const SizedBox(height: 6), Text(text, textAlign: TextAlign.center, style: st(15, 400, p.mu, h: 1.4)),
+      if (action != null) Padding(padding: const EdgeInsets.only(top: 20), child: Quiet(action!, onAction)),
     ]));
+  }
+}
+
+/// An outlined button; filled softly once it is on.
+class Quiet extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+  final bool on;
+  const Quiet(this.text, this.onTap, {super.key, this.on = false});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return OutlinedButton(onPressed: onTap, style: OutlinedButton.styleFrom(backgroundColor: on ? p.chip : Colors.transparent, side: BorderSide(color: on ? p.chip : p.mu.withValues(alpha: .55)), minimumSize: const Size(48, 42), padding: const EdgeInsets.symmetric(horizontal: 20), shape: const StadiumBorder()), child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) Padding(padding: const EdgeInsets.only(right: 7), child: Icon(Icons.check_rounded, size: 17, color: p.tx)), Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(15, 500, p.tx)))]));
   }
 }
 
@@ -149,11 +169,11 @@ class Offline extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!small) return Note(Icons.wifi_off_rounded, tr(context, 'Can’t reach the scores', 'Scores tak rabta nahi hua'), tr(context, 'Check your internet, then try again.', 'Internet dekhein, phir dobara koshish karein.'), action: tr(context, 'Try again', 'Dobara koshish'), onAction: again);
     final p = Pal.of(context);
-    return Container(margin: const EdgeInsets.fromLTRB(16, 0, 16, 10), padding: const EdgeInsets.fromLTRB(14, 4, 4, 4), decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(12)), child: Row(children: [Icon(Icons.wifi_off_rounded, size: 18, color: p.mu), const SizedBox(width: 10), Expanded(child: Text(tr(context, 'These scores may be old', 'Yeh scores purane ho sakte hain'), style: st(14.5, 600, p.tx))), TextButton(onPressed: again, child: Text(tr(context, 'Try again', 'Dobara'), style: st(14.5, 700, goldInk(p))))]));
+    return Padding(padding: const EdgeInsets.fromLTRB(edge, 4, 10, 4), child: Row(children: [Icon(Icons.wifi_off_rounded, size: 17, color: p.mu), const SizedBox(width: 10), Expanded(child: Text(tr(context, 'These scores may be old', 'Yeh scores purane ho sakte hain'), style: st(14.5, 400, p.mu))), TextButton(onPressed: again, child: Text(tr(context, 'Try again', 'Dobara'), style: st(14.5, 500, p.tx)))]));
   }
 }
 
-/// Match cards in outline while the real ones load.
+/// Matches in outline while the real ones load.
 class Waiting extends StatefulWidget {
   const Waiting({super.key});
   @override
@@ -161,7 +181,7 @@ class Waiting extends StatefulWidget {
 }
 
 class _WaitingState extends State<Waiting> with SingleTickerProviderStateMixin {
-  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 800), value: 1);
+  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 900), value: 1);
   @override
   void didChangeDependencies() { super.didChangeDependencies(); if (!still(context)) a.repeat(reverse: true); }
   @override
@@ -169,9 +189,9 @@ class _WaitingState extends State<Waiting> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget bar(double w, double h, {bool round = false}) => Container(width: w, height: h, decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(round ? h : 5)));
-    Widget row(double w) => Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [bar(28, 28, round: true), const SizedBox(width: 11), bar(w, 15), const Spacer(), bar(54, 20)]));
-    return Semantics(label: 'Loading', child: FadeTransition(opacity: Tween(begin: .45, end: 1.0).animate(a), child: Column(children: [for (final w in const [118.0, 92.0, 134.0]) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [bar(150, 12), row(w), row(210 - w), const SizedBox(height: 14), bar(180, 12)])))])));
+    Widget bar(double w, double h) => Container(width: w, height: h, decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(h)));
+    Widget row(double w) => Padding(padding: const EdgeInsets.only(top: 14), child: Row(children: [bar(24, 24), const SizedBox(width: 12), bar(w, 11), const Spacer(), bar(46, 13)]));
+    return Semantics(label: 'Loading', child: FadeTransition(opacity: Tween(begin: .45, end: 1.0).animate(a), child: Column(children: [for (final w in const [118.0, 92.0, 134.0]) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [bar(150, 10), row(w), row(210 - w)])))])));
   }
 }
 
@@ -194,14 +214,13 @@ void openMatch(BuildContext c, Match m) => Navigator.of(c).push(MaterialPageRout
 
 /// How far a chase has come: runs made out of the target.
 class ChaseBar extends StatelessWidget {
-  final double share;
-  final double height;
+  final double share, height;
   final Color? color;
-  const ChaseBar(this.share, {super.key, this.height = 8, this.color});
+  const ChaseBar(this.share, {super.key, this.height = 3, this.color});
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return ExcludeSemantics(child: TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: share.clamp(0, 1)), duration: still(context) ? Duration.zero : const Duration(milliseconds: 420), curve: Curves.easeOutCubic, builder: (c, v, _) => Container(height: height, alignment: Alignment.centerLeft, decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(height)), child: FractionallySizedBox(widthFactor: v == 0 ? .001 : v, child: Container(decoration: BoxDecoration(color: color ?? p.act, borderRadius: BorderRadius.circular(height)))))));
+    return ExcludeSemantics(child: TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: share.clamp(0, 1)), duration: still(context) ? Duration.zero : const Duration(milliseconds: 480), curve: Curves.easeOutCubic, builder: (c, v, _) => Container(height: height, alignment: Alignment.centerLeft, decoration: BoxDecoration(color: p.tx.withValues(alpha: .16), borderRadius: BorderRadius.circular(height)), child: FractionallySizedBox(widthFactor: v == 0 ? .001 : v, child: Container(decoration: BoxDecoration(color: color ?? p.tx, borderRadius: BorderRadius.circular(height)))))));
   }
 }
 
@@ -218,38 +237,73 @@ class Turning extends StatelessWidget {
       );
 }
 
-/// The two sides face to face in their own colours, with the seam of the ball between them.
-class Versus extends StatelessWidget {
+/// The score of one match, large and light, beside the ball. Always on the dark ground; the caller gives it the room.
+class Board extends StatelessWidget {
   final Match m;
-  final double? height;
-  const Versus(this.m, {super.key, this.height});
+  final bool title; // names the match on its first line
+  const Board(this.m, {super.key, this.title = false});
+
+  static double room(BuildContext c, Match m, {bool title = false}) { final k = bigText(c) - 1; return (m.now == null || m.done ? 172 + 60 * k : 222 + 74 * k) + (title ? 38 + 20 * k : 0); }
+
   @override
   Widget build(BuildContext context) {
-    final i = m.now, left = i == null ? m.home : m.sideOf(i), right = i == null ? m.away : m.bowlingTo(i);
-    final (a, b) = versus(left, right);
-    final ia = inkOn(a), ib = inkOn(b);
-    final mine = i == null ? const <Innings>[] : m.of(i.home).toList(), back = i == null ? const <Innings>[] : m.of(!i.home).toList();
-    Widget who(Side s, Color ink, bool end) => FittedBox(fit: BoxFit.scaleDown, alignment: end ? Alignment.topRight : Alignment.centerLeft, child: Text(twoLines(s.name), textAlign: end ? TextAlign.right : TextAlign.left, style: st(16.5, 800, ink, h: 1.08)));
-    final height = this.height ?? 178 + 60 * (MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3) - 1);
-    return LayoutBuilder(builder: (c, z) {
-      final w = z.maxWidth;
-      return SizedBox(height: height, width: w, child: CustomPaint(painter: SeamSplit(a, b), child: Stack(children: [
-        Positioned(left: 18, top: 16, bottom: 12, width: w * .54, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Badge.side(left, size: 34, bright: true), const SizedBox(width: 10), Expanded(child: who(left, ia, false))]),
-          const Spacer(),
-          SizedBox(width: w * .50, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomLeft, child: MediaQuery.withNoTextScaling(child: Turning(i?.score ?? left.short, hd(98, ia, w: 900, h: .86))))),
-          const SizedBox(height: 5),
-          SizedBox(width: w * .48, child: Text(i == null ? '' : [if (i.o != null) '${i.o} overs', if (mine.length > 1) '1st inns ${mine.first.score}'].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(15, 700, ia, f: 'SofiaC'))),
-        ])),
-        Positioned(right: 16, top: 16, bottom: 12, width: w * .29, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Badge.side(right, size: 34, bright: true), const SizedBox(height: 8), SizedBox(width: w * .21, child: Align(alignment: Alignment.topRight, child: who(right, ib, true))),
-          const Spacer(),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomRight, child: Text(textScaler: TextScaler.noScaling, i == null ? right.short : (back.isEmpty ? 'Yet to bat' : back.map((x) => x.score).join(' & ')), maxLines: 1, style: i != null && back.isEmpty ? st(14.5, 700, ib) : hd(i == null ? 62 : 42, ib, w: i == null ? 900 : 800, h: .9))),
-          if (i != null && back.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(back.last.o == null ? '' : '${back.last.o} overs', maxLines: 1, style: st(15, 700, ib, f: 'SofiaC'))),
-        ])),
-      ])));
-    });
+    final p = Pal.night, i = m.now, app = App.of(context), say = situation(m, app.ui), tag = stateTag(m), chase = m.live && m.target != null;
+    Widget name(Side s, double size, int w, Color c) => Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(size, w, c));
+    String all(bool home) => m.of(home).map((x) => x.score).join(' & ');
+    String overs(Innings x) => x.o == null ? '' : '${x.o} ov';
+    final won = winner(m);
+    // Finished or not begun: names in one column, scores in the next, both clear of the ball.
+    Widget pair() {
+      Widget cell(Widget w) => SizedBox(height: 40 * (bigText(context) * .6 + .4), child: Align(alignment: Alignment.centerLeft, child: w));
+      final sides = [(m.home, true, won != false), (m.away, false, won != true)];
+      return Row(children: [
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final (s, _, strong) in sides) cell(Row(mainAxisSize: MainAxisSize.min, children: [Badge.side(s, size: 26), const SizedBox(width: 11), Flexible(child: Text(s.name.length > (bigText(context) > 1.15 ? 9 : 16) ? s.short : s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(19, 400, strong ? p.tx : p.mu)))]))])),
+        if (i != null) ...[const SizedBox(width: 18), ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final (_, home, strong) in sides) cell(FittedBox(fit: BoxFit.scaleDown, child: Text(all(home), style: st(24, 400, strong ? p.tx : p.mu))))]))],
+      ]);
+    }
+    final List<Widget> rows;
+    if (i == null || m.done) {
+      rows = [pair()];
+    } else {
+      final bat = m.sideOf(i), bowl = m.bowlingTo(i), mine = m.of(i.home).toList(), back = m.of(!i.home).toList();
+      rows = [
+        Row(children: [Badge.side(bat, size: 24), const SizedBox(width: 10), Flexible(child: name(bat, 17, 500, p.tx)), if (mine.length > 1) Text('   ${mine.first.score} &', maxLines: 1, style: st(16, 400, p.mu))]),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Flexible(child: MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Turning(i.score, st(66, 300, p.tx, h: 1.18, ls: -.8).copyWith(fontFeatures: const [FontFeature.proportionalFigures()]))))), const SizedBox(width: 12),
+          Text(overs(i), maxLines: 1, style: st(15, 400, p.tx)),
+        ]),
+        const SizedBox(height: 4),
+        Row(children: [Badge.side(bowl, size: 20), const SizedBox(width: 9), Flexible(child: name(bowl, 15.5, 400, p.mu)), const SizedBox(width: 10), Text(back.isEmpty ? 'yet to bat' : all(!i.home), maxLines: 1, style: st(15.5, back.isEmpty ? 400 : 500, back.isEmpty ? p.mu : p.tx)), if (back.isNotEmpty && back.last.o != null) Text('   ${overs(back.last)}', maxLines: 1, style: st(14, 400, p.mu))]),
+      ];
+    }
+    return Padding(padding: const EdgeInsets.fromLTRB(edge, 0, edge, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (title) Padding(padding: EdgeInsets.only(top: 18, right: MediaQuery.sizeOf(context).width * .24), child: Row(children: [Flexible(child: Text([m.title, if (m.venue.isNotEmpty) m.venue].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14.5, 400, p.mu)))])),
+      const Spacer(), ...rows, const Spacer(),
+      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [if (tag != null) Padding(padding: const EdgeInsets.only(right: 12), child: tag), Expanded(child: Text(i == null ? startsAt(context, m) : say, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(16, 400, p.tx, h: 1.25)))]),
+      if (chase) Padding(padding: const EdgeInsets.only(top: 13), child: ChaseBar(i!.r / m.target!, height: 2)),
+    ]));
   }
+}
+
+/// True for home, false for away, null when nobody has won.
+bool? winner(Match m) => !m.done ? null : (m.info.startsWith('${m.home.name} won') ? true : (m.info.startsWith('${m.away.name} won') ? false : null));
+String startsAt(BuildContext c, Match m) => '${dayOf(c, m.start)}, ${clockOf(m.start)}';
+
+/// The ball behind a [Board], with the ground closing over its left side so that words stay clear.
+class BallGround extends StatelessWidget {
+  final String kind;
+  final Color? tint;
+  final double size, right, top;
+  final double fade; // 1 shows the ball, 0 hides it
+  final double sky; // how far down the ground closes in from the top, for buttons that sit there
+  const BallGround({super.key, this.kind = 'red', this.tint, required this.size, required this.right, required this.top, this.fade = 1, this.sky = 0});
+  @override
+  Widget build(BuildContext context) => ClipRect(child: Stack(children: [
+        const Positioned.fill(child: ColoredBox(color: stage)),
+        if (fade > 0) Positioned(right: right, top: top, child: Opacity(opacity: fade, child: BallShot(kind, size: size, tint: tint))),
+        if (sky > 0) Positioned(left: 0, right: 0, top: 0, height: sky, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [stage, Color(0xD9101213), Color(0x00101213)], stops: [.3, .6, 1])))),
+        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [stage, Color(0xE6101213), Color(0x66101213), Color(0x00101213)], stops: [.46, .62, .80, .98])))),
+      ]));
 }
 
 /// Breaks a long name at the space that leaves its two lines most even.
@@ -261,46 +315,50 @@ String twoLines(String n) {
   return [for (var i = 1; i < w.length; i++) cut(i)].reduce((a, b) => long(b) < long(a) ? b : a);
 }
 
-/// One match in a list: both sides, their scores, and where it stands.
-class MatchCard extends StatelessWidget {
+/// One match in a list: both sides, their scores, and where it stands. No box of its own; the panel around it groups several.
+class MatchRow extends StatelessWidget {
   final Match m;
   final bool showLeague;
-  const MatchCard(this.m, {super.key, this.showLeague = true});
+  const MatchRow(this.m, {super.key, this.showLeague = true});
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context), app = App.of(context), bell = app.bells.contains(m.id), next = m.status == 'next', say = next ? '' : situation(m, app.ui), tag = stateTag(m);
-    final won = !m.done ? null : (m.info.startsWith('${m.home.name} won') ? true : (m.info.startsWith('${m.away.name} won') ? false : null));
+    final p = Pal.of(context), app = App.of(context), bell = app.bells.contains(m.id), next = m.status == 'next', say = next ? '' : situation(m, app.ui), tag = stateTag(m), won = winner(m);
     Widget row(Side s, bool home) {
-      final i = m.of(home).toList(), cur = m.live && m.now?.home == home, bright = cur || next || (m.done && (won == null || won == home));
-      return Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
-        Badge.side(s, size: 28), const SizedBox(width: 11),
-        Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(17.5, bright ? 700 : 600, bright ? p.tx : p.mu))),
-        if (cur && i.last.o != null && i.length < 2) Padding(padding: const EdgeInsets.only(right: 9, left: 6), child: Text('${i.last.o} ov', style: st(14, 600, p.mu))),
-        if (i.isNotEmpty) Flexible(flex: 0, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4), child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(TextSpan(children: [const TextSpan(text: '  '), for (var k = 0; k < i.length; k++) TextSpan(text: '${i[k].score}${k < i.length - 1 ? ' & ' : ''}', style: hd(27, bright && k == i.length - 1 ? p.tx : p.mu, w: bright && k == i.length - 1 ? 800 : 700, h: 1.05))]))))),
+      final i = m.of(home).toList(), cur = m.live && m.now?.home == home, strong = cur || next || (m.done && won == home), plain = m.done && won == null;
+      return Padding(padding: const EdgeInsets.only(top: 9), child: Row(children: [
+        Badge.side(s, size: 24), const SizedBox(width: 11),
+        Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(16.5, strong && !next ? 500 : 400, strong || plain ? p.tx : p.mu))),
+        if (cur && i.last.o != null && i.length < 2) Padding(padding: const EdgeInsets.only(left: 8, right: 10), child: Text('${i.last.o} ov', style: st(14, 400, p.mu))),
+        if (i.isNotEmpty) ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .42), child: FittedBox(fit: BoxFit.scaleDown, child: Text(i.map((x) => x.score).join(' & '), style: st(17, strong ? 500 : 400, strong || plain ? p.tx : p.mu)))),
       ]));
     }
-    final where = Text([if (showLeague) m.league, if (m.round.isNotEmpty) m.round].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14, 600, p.mu));
-    return Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(
-      onTap: () => openMatch(context, m), pad: EdgeInsets.fromLTRB(16, 13, next ? 8 : 16, 14),
-      child: next
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Expanded(child: where), SizedBox(width: 40, height: 24, child: OverflowBox(maxHeight: 44, maxWidth: 44, child: IconButton(padding: EdgeInsets.zero, tooltip: tr(context, 'Remind me', 'Yaad dilana'), onPressed: () => ring(context, m), icon: Icon(bell ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 24, color: bell ? goldInk(p) : p.mu))))]),
-              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Expanded(child: Column(children: [row(m.home, true), row(m.away, false)])), const SizedBox(width: 10),
-                Padding(padding: const EdgeInsets.only(right: 8), child: SizedBox(width: 92, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  FittedBox(child: Text(dayOf(context, m.start), style: st(15, 700, goldInk(p)))), const SizedBox(height: 1),
-                  FittedBox(child: Text(clockOf(m.start), style: hd(32, p.tx, h: 1.05))),
-                ]))),
-              ]),
-            ])
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [if (tag != null) Padding(padding: const EdgeInsets.only(right: 9), child: tag), Expanded(child: where), if (m.done) Padding(padding: const EdgeInsets.only(left: 8), child: Text(dayOf(context, m.start), style: st(14, 600, p.mu)))]),
-              row(m.home, true), row(m.away, false),
-              if (m.live && m.target != null) Padding(padding: const EdgeInsets.only(top: 13), child: ChaseBar(m.now!.r / m.target!, height: 5)),
-              if (say.isNotEmpty) Padding(padding: EdgeInsets.only(top: m.live && m.target != null ? 9 : 12), child: Text(say, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(15, 700, m.live ? goldInk(p) : p.tx))),
+    final where = [if (showLeague) m.league, if (m.round.isNotEmpty) m.round].join(', ');
+    return Semantics(button: true, child: InkWell(onTap: () => openMatch(context, m), child: Padding(padding: EdgeInsets.fromLTRB(16, where.isEmpty ? 5 : 13, next ? 6 : 16, 14), child: next
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (where.isNotEmpty) Text(where, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14, 400, p.mu)),
+            Row(children: [
+              Expanded(child: Column(children: [row(m.home, true), row(m.away, false)])), const SizedBox(width: 10),
+              Text(clockOf(m.start), style: st(16, 400, p.tx)),
+              Tool(bell ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, tr(context, 'Remind me', 'Yaad dilana'), () => ring(context, m), ink: bell ? p.tx : p.mu),
             ]),
-    ));
+          ])
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (where.isNotEmpty) Text(where, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(14, 400, p.mu)),
+            row(m.home, true), row(m.away, false),
+            if (tag != null || say.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 11), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [if (tag != null) Padding(padding: const EdgeInsets.only(right: 10), child: tag), Expanded(child: Text(say, maxLines: 2, overflow: TextOverflow.ellipsis, style: st(14, 400, p.mu, h: 1.25)))])),
+          ]))));
   }
+}
+
+/// Matches that belong together, in one panel with hairlines between them.
+class MatchPanel extends StatelessWidget {
+  final List<Match> l;
+  final bool showLeague;
+  const MatchPanel(this.l, {super.key, this.showLeague = true});
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(pad: EdgeInsets.zero, child: Column(children: [
+        for (final m in l) ...[if (m != l.first) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: Pal.of(context).line), MatchRow(m, key: ValueKey(m.id), showLeague: showLeague)],
+      ])));
 }
 
 void ring(BuildContext c, Match m) {
@@ -310,44 +368,52 @@ void ring(BuildContext c, Match m) {
 }
 String tr2(AppState a, String en, String ur) => a.ui == Lang.ur ? ur : en;
 
-/// A list of matches that loads, refreshes, and says so when it is empty.
+/// A list of matches that loads, refreshes, and says so when it is empty. Live ones are kept by competition, the rest by day.
 class MatchList extends StatelessWidget {
   final String when, cat, league, team, group;
-  final Widget Function(BuildContext, List<Match>)? head;
+  final Widget Function(BuildContext, Match)? lead; // draws the first match its own way
   final String emptyEn, emptyUr;
-  final bool sliver, showLeague;
   final int take;
-  const MatchList({super.key, this.when = 'live', this.cat = '', this.league = '', this.team = '', this.group = '', this.head, this.emptyEn = 'No matches here right now', this.emptyUr = 'Abhi yahan koi match nahi', this.sliver = false, this.showLeague = true, this.take = 60});
+  const MatchList({super.key, this.when = 'live', this.cat = '', this.league = '', this.team = '', this.group = '', this.lead, this.emptyEn = 'No matches here right now', this.emptyUr = 'Abhi yahan koi match nahi', this.take = 60});
   @override
   Widget build(BuildContext context) => Fresh<List<Match>>(
         load: (s) => s.matches(when: when, cat: cat, league: league, team: team, group: group), every: when == 'live' ? App.of(context).info.poll : 120,
         builder: (c, d, bad, again) {
           if (d == null) return bad ? Offline(again) : const Waiting();
+          final p = Pal.of(c), rest = (lead == null ? d : d.skip(1)).take(take).toList(), sets = <String, List<Match>>{};
+          for (final m in rest) sets.putIfAbsent(when == 'live' ? m.leagueId : dayOf(c, m.start), () => []).add(m);
+          Widget over(List<Match> l) {
+            final m = l.first;
+            if (when != 'live') return Padding(padding: const EdgeInsets.fromLTRB(edge, 12, edge, 9), child: Text(dayOf(c, m.start), style: st(15, 500, p.tx)));
+            return InkWell(onTap: () => openLeague(c, League(m.leagueId, m.league, m.leagueShort, m.category)), child: Padding(padding: const EdgeInsets.fromLTRB(edge, 12, edge - 4, 9), child: Row(children: [
+              if (m.category == 'international') Icon(Icons.public_rounded, size: 19, color: p.mu) else LeagueBall(m.leagueShort, size: 20), const SizedBox(width: 9),
+              Expanded(child: Text(m.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(15, 500, p.tx))), Icon(Icons.chevron_right_rounded, size: 20, color: p.mu),
+            ])));
+          }
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (bad) Offline(again, small: true),
-            if (head != null) head!(c, d),
-            if (d.isEmpty) Note(Icons.sports_cricket_rounded, tr(c, emptyEn, emptyUr), when == 'live' ? tr(c, 'Upcoming matches are a tap away.', 'Agle matches upar se dekh sakte hain.') : tr(c, 'New matches show up here on their own.', 'Naye matches yahan khud aa jayenge.')),
-            for (final m in head == null ? d.take(take) : d.skip(1).take(take)) MatchCard(m, key: ValueKey(m.id), showLeague: showLeague),
+            if (lead != null && d.isNotEmpty) lead!(c, d.first),
+            if (d.isEmpty) Note(Icons.sports_cricket_outlined, tr(c, emptyEn, emptyUr), when == 'live' ? tr(c, 'Upcoming matches are a tap away.', 'Agle matches upar se dekh sakte hain.') : tr(c, 'New matches show up here on their own.', 'Naye matches yahan khud aa jayenge.')),
+            for (final e in sets.entries) ...[if (league.isEmpty || when != 'live') over(e.value), MatchPanel(e.value, key: ValueKey(e.key), showLeague: when != 'live' && league.isEmpty)],
           ]);
         });
 }
 
 class PointsTable extends StatelessWidget {
   final List<Standing> rows;
-  final int top;
-  const PointsTable(this.rows, {super.key, this.top = 0});
+  const PointsTable(this.rows, {super.key});
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context), nrr = rows.any((r) => r.nrr.isNotEmpty), tight = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3) < (nrr ? 340 : 280);
-    Widget cell(String t, double w, TextStyle s) => SizedBox(width: w, child: Text(t, textAlign: TextAlign.right, maxLines: 1, style: s));
-    final h = st(13.5, 600, p.mu), n = st(16, 600, p.mu, f: 'SofiaC');
-    Widget line(List<Widget> c, {bool rule = false}) => Container(padding: const EdgeInsets.fromLTRB(16, 9, 16, 9), decoration: BoxDecoration(border: rule ? Border(top: BorderSide(color: p.line)) : null), child: Row(children: c));
+    final p = Pal.of(context), nrr = rows.any((r) => r.nrr.isNotEmpty), tight = MediaQuery.sizeOf(context).width / bigText(context) < (nrr ? 340 : 280);
+    Widget cell(String t, double w, TextStyle s) => SizedBox(width: w * (bigText(context) * .5 + .5), child: Text(t, textAlign: TextAlign.right, maxLines: 1, style: s));
+    final h = st(13.5, 400, p.mu), n = st(15, 400, p.mu);
+    Widget line(List<Widget> c, {bool rule = false}) => Column(children: [if (rule) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: p.line), Padding(padding: const EdgeInsets.fromLTRB(16, 11, 16, 11), child: Row(children: c))]);
     return Column(children: [
-      line([Expanded(child: Text('Team', style: h)), for (final x in ['P', 'W', 'L', 'D']) cell(x, 23, h), if (nrr) cell('NRR', 46, h), cell('Pts', 36, h)]),
+      line([Expanded(child: Text('Team', style: h)), for (final x in ['P', 'W', 'L', 'D']) cell(x, 25, h), if (nrr) cell('NRR', 50, h), cell('Pts', 38, h)]),
       for (final r in rows) line(rule: true, [
-        SizedBox(width: 22, child: Text('${r.place}', style: hd(21, r.place <= top ? goldInk(p) : p.dim, h: 1))), if (!tight) ...[Badge(r.team, countryOf(r.team), size: 24), const SizedBox(width: 9)],
-        Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: st(16.5, r.place <= top ? 800 : 700, p.tx, f: tight ? 'SofiaC' : 'Sofia'))),
-        for (final x in [r.played, r.won, r.lost, r.drawn]) cell(x.isEmpty ? '-' : x, 23, n), if (nrr) cell(r.nrr, 46, n), cell(r.points, 36, hd(23, p.tx, h: 1)),
+        SizedBox(width: 22, child: Text('${r.place}', style: st(15, 400, p.mu))), if (!tight) ...[Badge(r.team, countryOf(r.team), size: 22), const SizedBox(width: 10)],
+        Expanded(child: Text(r.team, maxLines: tight ? 2 : 1, overflow: TextOverflow.ellipsis, style: st(15.5, 400, p.tx))),
+        for (final x in [r.played, r.won, r.lost, r.drawn]) cell(x.isEmpty ? '-' : x, 25, n), if (nrr) cell(r.nrr, 50, n), cell(r.points, 38, st(15.5, 500, p.tx)),
       ]),
     ]);
   }

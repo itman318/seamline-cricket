@@ -68,19 +68,13 @@ class App extends InheritedNotifier<AppState> {
 /// Interface text in the chosen language.
 String tr(BuildContext c, String en, String ur) => App.of(c).ui == Lang.ur ? ur : en;
 
-/// Pavilion colours: deep green, cricket whites, brass. Red is kept for live and wickets, blue for fours, brass for sixes.
+/// Near-black, white and the red of a cricket ball. Red is kept for what is live and for wickets; everything else is ink on a plain ground.
 class Pal extends ThemeExtension<Pal> {
-  final Color bg, card, chip, line, tx, mu, dim, nav, band, act, onAct;
+  final Color bg, card, chip, line, tx, mu, red;
   final bool dark;
-  const Pal({required this.bg, required this.card, required this.chip, required this.line, required this.tx, required this.mu, required this.dim, required this.nav, required this.band, required this.act, required this.onAct, required this.dark});
-  static const night = Pal(bg: Color(0xFF071F19), card: Color(0xFF0E3028), chip: Color(0xFF1B463B), line: Color(0xFF214E42), tx: Color(0xFFF8F5EA), mu: Color(0xFFA9C7BA), dim: Color(0xFF6F9484), nav: Color(0xFF0B2921), band: Color(0xFF0C3A2D), act: brass, onAct: Color(0xFF1E1600), dark: true);
-  static const day = Pal(bg: Color(0xFFEDF2ED), card: Color(0xFFFFFFFF), chip: Color(0xFFDDE7DF), line: Color(0xFFD5E0D7), tx: Color(0xFF0B2A21), mu: Color(0xFF456055), dim: Color(0xFF6B857A), nav: Color(0xFFFFFFFF), band: Color(0xFF0C4636), act: Color(0xFF0C5A43), onAct: Colors.white, dark: false);
-
-  /// What goes on a solid colour: a page header, a league, a team.
-  factory Pal.on(Color c) {
-    final ink = inkOn(c), light = ink == Colors.white;
-    return Pal(bg: c, card: c, chip: ink.withValues(alpha: .16), line: ink.withValues(alpha: .25), tx: ink, mu: ink.withValues(alpha: .88), dim: ink.withValues(alpha: .6), nav: c, band: c, act: ink, onAct: c, dark: light);
-  }
+  const Pal({required this.bg, required this.card, required this.chip, required this.line, required this.tx, required this.mu, required this.red, required this.dark});
+  static const night = Pal(bg: Color(0xFF0B0C0D), card: Color(0xFF151718), chip: Color(0xFF232628), line: Color(0xFF26292B), tx: Color(0xFFF2F2F0), mu: Color(0xFF9DA2A5), red: Color(0xFFF07474), dark: true);
+  static const day = Pal(bg: Color(0xFFF4F4F2), card: Color(0xFFFFFFFF), chip: Color(0xFFE9E9E6), line: Color(0xFFE3E3DF), tx: Color(0xFF16181A), mu: Color(0xFF5F6569), red: Color(0xFFAE1E2B), dark: false);
   static Pal of(BuildContext c) => Theme.of(c).extension<Pal>()!;
   @override
   Pal copyWith() => this;
@@ -88,29 +82,28 @@ class Pal extends ThemeExtension<Pal> {
   Pal lerp(Pal? o, double t) => t < .5 || o == null ? this : o;
 }
 
-const cherry = Color(0xFFD42A36), brass = Color(0xFFF4C24C), sky = Color(0xFF1D6FC2), ivory = Color(0xFFF6EFDC), darkInk = Color(0xFF08201A);
-const gold = brass;
-Color liveInk(Pal p) => p.dark ? const Color(0xFFFF8A86) : const Color(0xFFB81F2B);
-Color goldInk(Pal p) => p.dark ? brass : const Color(0xFF7A5300);
+const leather = Color(0xFFB5232F); // the filled red, white on top
+const stage = Color(0xFF101213); // the dark ground the ball is lit on, the same in both themes
 
 double contrast(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
-Color inkOn(Color c) => contrast(c, Colors.white) >= 4.5 || contrast(c, Colors.white) >= contrast(c, darkInk) ? Colors.white : darkInk;
+Color inkOn(Color c) => contrast(c, Colors.white) >= 4.5 || contrast(c, Colors.white) >= contrast(c, const Color(0xFF16181A)) ? Colors.white : const Color(0xFF16181A);
 
 ThemeData themeOf(Pal p) {
   final b = p.dark ? Brightness.dark : Brightness.light;
   return ThemeData(
-    brightness: b, useMaterial3: true, fontFamily: 'Sofia', scaffoldBackgroundColor: p.bg, extensions: [p],
-    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0C5A43), brightness: b, primary: p.act, onPrimary: p.onAct, surface: p.bg, onSurface: p.tx),
+    brightness: b, useMaterial3: true, fontFamily: 'Figtree', scaffoldBackgroundColor: p.bg, extensions: [p],
+    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6B7073), brightness: b, primary: p.tx, onPrimary: p.bg, surface: p.bg, onSurface: p.tx, error: p.red),
     splashFactory: InkSparkle.splashFactory,
-    textTheme: Typography.material2021(platform: TargetPlatform.android).white.apply(fontFamily: 'Sofia', bodyColor: p.tx, displayColor: p.tx),
-    snackBarTheme: SnackBarThemeData(backgroundColor: const Color(0xFFF8F5EA), contentTextStyle: const TextStyle(fontFamily: 'Sofia', fontSize: 15, fontWeight: FontWeight.w700, color: darkInk), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    textTheme: Typography.material2021(platform: TargetPlatform.android).white.apply(fontFamily: 'Figtree', bodyColor: p.tx, displayColor: p.tx),
+    snackBarTheme: SnackBarThemeData(backgroundColor: p.dark ? const Color(0xFFF2F2F0) : const Color(0xFF16181A), contentTextStyle: TextStyle(fontFamily: 'Figtree', fontSize: 15, color: p.dark ? const Color(0xFF16181A) : const Color(0xFFF2F2F0)), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
   );
 }
 
-TextStyle st(double s, int w, Color c, {String f = 'Sofia', double? h}) => TextStyle(fontFamily: f, fontSize: s, fontWeight: FontWeight.values[w ~/ 100 - 1], color: c, height: h, fontFeatures: const [FontFeature.tabularFigures()]);
-
-/// Scoreboard type: tall, tight and heavy.
-TextStyle hd(double s, Color c, {int w = 800, double h = .95}) => st(s, w, c, f: 'SofiaX', h: h);
+/// The app's one typeface. Size and space do the work of emphasis: 300 for big scores, 400 to read, 500 for what matters, and nothing heavier.
+TextStyle st(double s, int w, Color c, {double? h, double? ls}) {
+  assert(w >= 300 && w <= 500, 'the design uses light, regular and medium only');
+  return TextStyle(fontFamily: 'Figtree', fontSize: s, fontWeight: FontWeight.values[w ~/ 100 - 1], color: c, height: h, letterSpacing: ls ?? (s >= 24 ? s * -.022 : null), fontFeatures: const [FontFeature.tabularFigures()]);
+}
 
 /// Loads something, keeps it fresh while it can be seen, and keeps the last good answer when the network is gone.
 class Fresh<T> extends StatefulWidget {

@@ -47,7 +47,7 @@ class SampleSource implements Source {
         if (x < wk + late / 3) {
           k = 'wicket';
           final y = rnd(), f = bowl[(rnd() * 10).floor()];
-          how = y < .55 ? 'c $f b $b' : (y < .75 ? 'b $b' : (y < .9 ? 'lbw b $b' : 'run out ($f)'));
+          how = y < .55 ? (f == b ? 'c & b $b' : 'c $f b $b') : (y < .75 ? 'b $b' : (y < .9 ? 'lbw b $b' : 'run out ($f)'));
         } else if (x < wk + .035) { k = 'wide'; r = 1; }
         else if (x < t[0] - late) r = 0;
         else if (x < t[1] - late) r = 1;

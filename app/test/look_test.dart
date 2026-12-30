@@ -3,33 +3,23 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seamline/app.dart';
 import 'package:seamline/art.dart';
-import 'package:seamline/flags.dart';
-import 'package:seamline/models.dart';
-import 'package:seamline/sample.dart';
 import 'package:seamline/widgets.dart';
 
 void main() {
-  test('words can be read on every colour the app puts them on', () {
-    Color over(Color ink, Color bg) => Color.alphaBlend(ink, bg);
-    void ok(Color ink, Color bg, String why, [double least = 4.5]) => expect(contrast(over(ink, bg), bg), greaterThanOrEqualTo(least), reason: why);
-    for (final p in [Pal.night, Pal.day]) {
-      for (final bg in [p.bg, p.card]) { ok(p.tx, bg, 'text'); ok(p.mu, bg, 'quiet text'); ok(goldInk(p), bg, 'brass text'); ok(p.act, bg, 'chosen tab'); }
-      ok(p.tx, p.chip, 'chip'); ok(p.onAct, p.act, 'button');
-    }
-    final names = [...flagCodes.keys.map((c) => (c, c)), for (final l in ['Lahore', 'Karachi', 'Quetta', 'Islamabad', 'Peshawar', 'Multan', 'Mumbai', 'Chennai', 'Kolkata', 'Perth', 'Sydney', 'Dhaka', 'Sylhet', 'Gloucestershire', 'Otago', 'Canterbury', 'Kathmandu', 'Seattle']) (l, '')];
-    for (final (n, c) in names) for (final k in teamColors(n, c)) ok(inkOn(k), k, '$n $k', 4.4);
-    for (final l in SampleSource.leaguesList) { final k = leagueColors(l.short)[0], p = Pal.on(k); ok(p.tx, k, l.short); ok(p.mu, k, l.short, 4); }
-    for (final k in [cherry, sky, brass]) ok(inkOn(k), k, 'event');
+  test('words can be read on every ground the app puts them on', () {
+    void ok(Color ink, Color bg, String why, [double least = 4.5]) => expect(contrast(ink, bg), greaterThanOrEqualTo(least), reason: why);
+    for (final p in [Pal.night, Pal.day]) for (final bg in [p.bg, p.card, p.chip]) { ok(p.tx, bg, 'text'); ok(p.mu, bg, 'quiet text'); if (bg != p.chip) ok(p.red, bg, 'live'); }
+    ok(Pal.night.mu, stage, 'quiet text beside the ball'); ok(Pal.night.red, stage, 'live beside the ball'); ok(Colors.white, leather, 'wicket');
+    for (final n in ['Lahore', 'Karachi', 'Quetta', 'Islamabad', 'Peshawar', 'Multan', 'Mumbai', 'Chennai', 'Kolkata', 'Perth', 'Sydney', 'Dhaka', 'Sylhet', 'Gloucestershire', 'Otago', 'Canterbury', 'Kathmandu', 'Seattle']) for (final k in teamColors(n, '')) ok(inkOn(k), k, '$n $k', 4.4);
   });
 
-  test('two sides never share a colour', () {
-    Side s(String n, String c) => Side(n, n, c);
-    final all = [for (final c in flagCodes.keys) s(c, c), for (final l in ['Lahore Whites', 'Lahore Blues', 'Karachi Blues', 'Karachi Whites', 'Multan', 'Quetta', 'Sydney Sixers', 'Sydney Thunder']) s(l, '')];
-    for (final a in all) for (final b in all) if (a.name != b.name) {
-      final (x, y) = versus(a, b);
-      final d = ((x.r - y.r).abs() + (x.g - y.g).abs() + (x.b - y.b).abs()) * 255;
-      expect(d, greaterThan(70), reason: '${a.name} v ${b.name}');
+  test('nothing in the app is set bold', () {
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      final t = f.readAsStringSync();
+      expect(RegExp(r'FontWeight\.(bold|w[6-9]00)').hasMatch(t), isFalse, reason: f.path);
+      for (final m in RegExp(r'\bst\([^,]+, ([^,]+),').allMatches(t)) expect(RegExp(r'[6-9]00').hasMatch(m[1]!), isFalse, reason: '${f.path}: ${m[0]}');
     }
+    expect(RegExp('weight: [6-9]00').hasMatch(File('pubspec.yaml').readAsStringSync()), isFalse);
   });
 
   test('long names break evenly', () {

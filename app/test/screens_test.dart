@@ -3,11 +3,11 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seamline/app.dart';
-import 'package:seamline/art.dart';
 import 'package:seamline/flags.dart';
 import 'package:seamline/main.dart';
 import 'package:seamline/models.dart';
 import 'package:seamline/sample.dart';
+import 'package:seamline/screens/home.dart';
 import 'package:seamline/screens/leagues.dart';
 import 'package:seamline/screens/match.dart';
 import 'package:seamline/screens/world.dart';
@@ -23,11 +23,9 @@ class Down extends SampleSource {
 
 Future<void> fonts() async {
   Future<ByteData> f(String p) async => ByteData.sublistView(await File(p).readAsBytes());
-  for (final (fam, file, ws) in [('Sofia', 'SofiaSans', [500, 600, 700, 800, 900]), ('SofiaC', 'SofiaSansCondensed', [500, 600, 700, 800]), ('SofiaX', 'SofiaSansExtraCondensed', [700, 800, 900])]) {
-    final l = FontLoader(fam);
-    for (final w in ws) l.addFont(f('assets/fonts/$file-$w.ttf'));
-    await l.load();
-  }
+  final l = FontLoader('Figtree');
+  for (final w in const [300, 400, 500]) l.addFont(f('assets/fonts/Figtree-$w.ttf'));
+  await l.load();
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
   if (icons.existsSync()) await (FontLoader('MaterialIcons')..addFont(f(icons.path))).load();
@@ -72,7 +70,7 @@ void main() {
   testWidgets('first class', (t) => shot(t, '11-first-class', const MatchScreen('9005')));
   testWidgets('not started', (t) => shot(t, '12-not-started', const MatchScreen('9103')));
   testWidgets('leagues', (t) => shot(t, '13-leagues', const Shell(start: 2), prefs: {'leagues': ['729']}));
-  testWidgets('league', (t) => shot(t, '14-league-table', const LeagueScreen(psl), act: (t) async { await t.drag(find.byType(SingleChildScrollView).first, const Offset(-200, 0)); await t.pump(); await t.tap(find.text('Table')); }));
+  testWidgets('league', (t) => shot(t, '14-league-table', const LeagueScreen(psl), act: (t) async { await t.tap(find.text('Table')); }));
   testWidgets('world', (t) => shot(t, '15-world', const Shell(start: 1), prefs: {'teams': ['Pakistan']}));
   testWidgets('team', (t) => shot(t, '16-team', const TeamScreen('Pakistan', 'men')));
   testWidgets('pakistan', (t) => shot(t, '17-pakistan', const Shell(start: 3)));
@@ -94,7 +92,7 @@ void main() {
         m('Papua New Guinea Women', 'United Arab Emirates Women', 'Papua New Guinea', 'United Arab Emirates', const [Innings(home: true, r: 302, w: 10, o: '48.4'), Innings(home: false, r: 187, w: 6, o: '33.2')]),
         m('Netherlands', 'Bangladesh Emerging Players', 'Netherlands', 'Bangladesh', const [], st: 'next'),
       ];
-      return shot(t, '30-long$n', Scaffold(body: ListView(children: [for (final x in l) ...[Versus(x), const SizedBox(height: 10), MatchCard(x)]])), size: z, text: x);
+      return shot(t, '30-long$n', Scaffold(body: ListView(children: [for (final x in l) ...[Feature(x), MatchPanel([x])]])), size: z, text: x);
     });
 
   testWidgets('tabs open and back returns to Live', (t) async {
@@ -113,7 +111,6 @@ void main() {
     await t.tap(find.text('Follow'));
     await t.pump();
     expect(app.teams, {'New Zealand'});
-    expect(find.byType(LeagueBall), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 }

@@ -10,12 +10,13 @@ import 'screens/match.dart';
 import 'screens/more.dart';
 import 'screens/pakistan.dart';
 import 'screens/world.dart';
+import 'widgets.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* { yield LicenseEntryWithLineBreaks(const ['Sofia Sans'], await rootBundle.loadString('assets/fonts/OFL.txt')); });
+  LicenseRegistry.addLicense(() async* { yield LicenseEntryWithLineBreaks(const ['Figtree'], await rootBundle.loadString('assets/fonts/OFL.txt')); });
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final app = AppState(await SharedPreferences.getInstance());
   runApp(SeamlineApp(app));
@@ -36,7 +37,7 @@ class SeamlineApp extends StatelessWidget {
           builder: (c, w) {
             final dark = Pal.of(c).dark;
             return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent, systemNavigationBarContrastEnforced: false, statusBarIconBrightness: Brightness.light, systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark),
+              value: bars(dark, dark),
               child: MediaQuery.withClampedTextScaling(minScaleFactor: .9, maxScaleFactor: 1.3, child: w!),
             );
           },
@@ -63,12 +64,11 @@ class _ShellState extends State<Shell> {
     const icons = [(Icons.sports_cricket_outlined, Icons.sports_cricket), (Icons.public_outlined, Icons.public), (Icons.emoji_events_outlined, Icons.emoji_events), (Icons.stadium_outlined, Icons.stadium), (Icons.tune_outlined, Icons.tune)];
     return PopScope(canPop: at == 0, onPopInvokedWithResult: (did, _) { if (!did) go(0); }, child: Scaffold(
       body: Stack(children: [for (var i = 0; i < 5; i++) if (_open.contains(i)) Positioned.fill(child: Offstage(offstage: i != at, child: TickerMode(enabled: i == at, child: tabs[i])))]),
-      bottomNavigationBar: Material(color: p.nav, child: Container(
+      bottomNavigationBar: Material(color: p.bg, child: Container(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))), padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
         child: Row(children: [for (var i = 0; i < 5; i++) Expanded(child: Semantics(selected: i == at, button: true, child: InkWell(onTap: () => go(i), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          AnimatedOpacity(opacity: i == at ? 1 : 0, duration: const Duration(milliseconds: 180), child: Container(width: 30, height: 3, decoration: BoxDecoration(color: p.act, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3))))),
-          const SizedBox(height: 6), Icon(i == at ? icons[i].$2 : icons[i].$1, size: 25, color: i == at ? p.act : p.mu), const SizedBox(height: 2),
-          Padding(padding: const EdgeInsets.fromLTRB(3, 0, 3, 8), child: FittedBox(fit: BoxFit.scaleDown, child: Text(names[i], style: st(13, i == at ? 800 : 600, i == at ? p.act : p.mu)))),
+          const SizedBox(height: 9), Icon(i == at ? icons[i].$2 : icons[i].$1, size: 23, color: i == at ? p.tx : p.mu), const SizedBox(height: 4),
+          Padding(padding: const EdgeInsets.fromLTRB(3, 0, 3, 8), child: FittedBox(fit: BoxFit.scaleDown, child: Text(names[i], style: st(12.5, i == at ? 500 : 400, i == at ? p.tx : p.mu)))),
         ]))))]),
       )),
     ));

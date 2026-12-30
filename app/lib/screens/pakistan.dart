@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Badge;
 import '../app.dart';
+import '../art.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'leagues.dart';
-import 'search.dart';
+import 'home.dart';
 
 /// The 2026-27 calendar as published before the season; the server can replace it.
 final _season = [
@@ -18,15 +19,15 @@ class PakistanScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = App.of(context);
     return Column(children: [
-      Band(child: TopTitle('Pakistan domestic', actions: [RoundButton(Icons.search_rounded, tr(context, 'Search', 'Dhoondein'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())))])),
-      Expanded(child: ListView(padding: const EdgeInsets.only(top: 14, bottom: navSpace), children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(pad: const EdgeInsets.fromLTRB(16, 14, 16, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(tr(context, 'The season', 'Season'), style: hd(28, Pal.of(context).tx, h: 1)), const SizedBox(height: 12), Season(a.info.season.isEmpty ? _season : a.info.season)]))),
+      PageTop('Pakistan domestic', tools: [searchTool(context)]),
+      Expanded(child: ListView(padding: const EdgeInsets.only(top: 6, bottom: navSpace), children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 0), child: Panel(pad: const EdgeInsets.fromLTRB(16, 15, 16, 16), child: Season(a.info.season.isEmpty ? _season : a.info.season))),
         Fresh<List<League>>(load: (s) => s.leagues(), every: 300, builder: (c, d, bad, again) {
-          final l = (d ?? const <League>[]).where((x) => x.category == 'pakistan').toList()..sort((x, y) => (y.live * 9 + y.next) - (x.live * 9 + x.next));
+          final l = (d ?? const <League>[]).where((x) => x.category == 'pakistan').toList()..sort((x, y) => (y.live * 9 + y.next) - (x.live * 9 + x.next)), p = Pal.of(c);
           if (d == null) return bad ? Offline(again) : const Waiting();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (l.isNotEmpty) StandingsPanel(l.first.id, key: ValueKey(l.first.id), title: l.first.name, top: 2),
-            if (l.length > 1) Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 0), child: Wrap(spacing: 8, runSpacing: 8, children: [for (final x in l) ActionChip(onPressed: () => openLeague(c, x), label: Text(x.name, style: st(14.5, 700, Pal.of(c).tx)), backgroundColor: Pal.of(c).chip, side: BorderSide.none, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8))])),
+            if (l.isNotEmpty) StandingsPanel(l.first.id, key: ValueKey(l.first.id), title: l.first.name),
+            if (l.length > 1) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Panel(pad: EdgeInsets.zero, child: Column(children: [for (final x in l) ...[if (x != l.first) Divider(height: 1, thickness: 1, indent: 60, color: p.line), InkWell(onTap: () => openLeague(c, x), child: Padding(padding: const EdgeInsets.fromLTRB(16, 13, 12, 13), child: Row(children: [LeagueBall(x.short, size: 30), const SizedBox(width: 14), Expanded(child: Text(x.name, style: st(16, 400, p.tx))), Icon(Icons.chevron_right_rounded, size: 21, color: p.mu)])))]]))),
           ]);
         }),
         Heading(tr(context, 'Live now', 'Abhi live')), const MatchList(cat: 'pakistan', emptyEn: 'No domestic match is live', emptyUr: 'Abhi koi domestic match live nahi'),
@@ -54,13 +55,13 @@ class Season extends StatelessWidget {
     const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return LayoutBuilder(builder: (c, z) {
       final w = z.maxWidth, row = 29.0 * scale, h = 26 * scale + items.length * row + 2, t = pos(now), on = t >= 0 && t <= 1;
-      final style = hd(18, p.tx, w: 700, h: 1.1);
+      final style = st(14, 400, p.tx, h: 1.15);
       return SizedBox(height: h, child: Stack(clipBehavior: Clip.none, children: [
         for (var i = 0; i < months; i++) ...[
           Positioned(left: w * i / months, top: 24 * scale, bottom: 0, child: Container(width: 1, color: p.line)),
-          Positioned(left: w * i / months + 3, top: 0, child: Text(names[(from.month - 1 + i) % 12], style: st(13, 600, p.mu))),
+          Positioned(left: w * i / months + 3, top: 0, child: Text(names[(from.month - 1 + i) % 12], style: st(13.5, 400, p.mu))),
         ],
-        if (on) Positioned(left: w * t - 1, top: 22 * scale, bottom: 0, child: Container(width: 2, color: goldInk(p))),
+        if (on) Positioned(left: w * t - .7, top: 22 * scale, bottom: 0, child: Container(width: 1.4, color: p.red)),
         for (var i = 0; i < items.length; i++) () {
           final it = items[i], a = w * pos(it.from), b = w * pos(it.to.add(const Duration(days: 1))), live = !now.isBefore(it.from) && now.isBefore(it.to.add(const Duration(days: 1)));
           final tp = TextPainter(text: TextSpan(text: it.name, style: style), textScaler: MediaQuery.textScalerOf(context), textDirection: TextDirection.ltr)..layout();
@@ -68,11 +69,11 @@ class Season extends StatelessWidget {
           tp.dispose();
           final y = 26 * scale + i * row;
           return Positioned(left: 0, right: 0, top: y, height: row - 6, child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: a, width: b - a, top: 0, bottom: 0, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: live ? cherry : (p.dark ? const Color(0xFF2F6B59) : const Color(0xFFB9D3C4)), borderRadius: BorderRadius.circular(6)), child: inside ? Text(it.name, maxLines: 1, style: live ? style.copyWith(color: Colors.white) : style) : null)),
+            Positioned(left: a, width: b - a, top: 0, bottom: 0, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: live ? leather : (p.dark ? const Color(0xFF34393C) : const Color(0xFFD5D6D2)), borderRadius: BorderRadius.circular(6)), child: inside ? Text(it.name, maxLines: 1, style: live ? style.copyWith(color: Colors.white) : style) : null)),
             if (!inside) Positioned(left: left ? a - tw - 7 : b + 7, top: 0, bottom: 0, child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: left ? tw + 2 : math.max(40, w - b - 7)), child: FittedBox(fit: BoxFit.scaleDown, child: ColoredBox(color: p.card, child: Text(it.name, maxLines: 1, style: style)))))),
           ]));
         }(),
-        if (on) Positioned(left: w * t - 4, top: 19 * scale, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: goldInk(p), shape: BoxShape.circle))),
+        if (on) Positioned(left: w * t - 4, top: 19 * scale, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: p.red, shape: BoxShape.circle))),
       ]));
     });
   }
