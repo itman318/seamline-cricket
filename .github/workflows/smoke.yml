@@ -36,7 +36,7 @@ jobs:
           tap() { $A shell input tap $((W*$1/100)) $((H*$2/100)); sleep 6; }
           $A shell am start -W -n $I/app.seamline.seamline.MainActivity; sleep 12; shot s1
           read W H < <($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
-          tap 50 45; shot s2; tap 28 42; shot s5; tap 53 42; shot s6; tap 73 42; shot s7; $A shell input keyevent BACK; sleep 3
+          tap 50 45; shot s2; tap 33 38; shot s5; tap 60 38; shot s6; tap 81 38; shot s7; $A shell input keyevent BACK; sleep 3
           tap 50 92; shot s3
           $A shell am force-stop $I; $A shell am start -W -n $I/app.seamline.seamline.MainActivity; sleep 10; shot s4
           $A logcat -d > log.txt; grep -E "FATAL EXCEPTION|F DEBUG|I flutter|E flutter" -A3 log.txt | head -60
