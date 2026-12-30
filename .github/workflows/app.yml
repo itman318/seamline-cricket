@@ -44,14 +44,18 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: 3.50.4, cache: true}
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm,android-x64 --build-number ${{ github.run_number }}
-      - run: |
-          T=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for f in build/app/outputs/flutter-apk/*-release.apk; do $T/apksigner verify --print-certs "$f"; $T/aapt2 dump badging "$f" | grep -E "^package|label|permission|native"; done
-      - uses: actions/upload-artifact@v4
-        with: {name: apk, path: app/build/app/outputs/flutter-apk/*-release.apk}
-      - name: Keep the phone APKs on a private prerelease
-        env: {GH_TOKEN: '${{ github.token }}'}
+      - run: flutter build apk --release --target-platform android-arm64,android-arm,android-x64 --build-number $((3000 + ${{ github.run_number }}))
+      - name: Sign with v1, v2 and v3 and check the result
         run: |
-          cd build/app/outputs/flutter-apk
-          gh release create "test-${{ github.run_number }}" app-arm64-v8a-release.apk app-armeabi-v7a-release.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Test build ${{ github.run_number }}" --notes "Signed with the test key. Not for the store."
+          T=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); V=$(grep -oP '^version: \K[0-9.]+' pubspec.yaml); mkdir out; F=out/seamline-$V-test${{ github.run_number }}.apk
+          $T/zipalign -f -P 16 4 build/app/outputs/flutter-apk/app-release.apk $F
+          $T/apksigner sign --ks android/app/trial.keystore --ks-key-alias trial --ks-pass pass:android --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false $F
+          $T/zipalign -c -P 16 4 $F && echo "aligned"
+          $T/apksigner verify -v --print-certs --min-sdk-version 21 $F
+          $T/aapt2 dump badging $F | grep -E "^package|sdkVersion|targetSdk|native-code|testOnly|uses-permission|application-label:"
+          sha256sum $F; ls -l out
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: app/out/*.apk}
+      - name: Put the test APK on a prerelease
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release create "test-${{ github.run_number }}" out/*.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Test build ${{ github.run_number }}" --notes "One APK for every Android 7+ phone. Signed with the test key, not for the store."

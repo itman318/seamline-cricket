@@ -20,13 +20,16 @@ android {
         create("trial") {
             storeFile = file("trial.keystore")
             storePassword = "android"
-            keyAlias = "androiddebugkey"
+            keyAlias = "trial"
             keyPassword = "android"
         }
     }
 
+    // Libraries are unpacked at install, the older way that every phone's installer knows.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     defaultConfig {
-        applicationId = "app.seamline.seamline"
+        applicationId = "app.seamline.scores"
         multiDexEnabled = true
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

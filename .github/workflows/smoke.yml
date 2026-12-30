@@ -2,18 +2,19 @@ name: smoke
 on:
   workflow_dispatch:
     inputs:
-      run: {description: 'Run id of the app build', required: true}
-      tag: {description: 'Its prerelease tag', required: true}
+      tag: {description: 'Prerelease to test', required: true}
+      file: {description: 'Its APK', default: '*.apk'}
+      id: {description: 'Application id', default: app.seamline.scores}
+      abi: {description: 'Force this ABI, or empty', default: ''}
+      img: {description: 'Android image', default: android-35;google_apis}
       gpu: {description: 'Emulator graphics', default: '-gpu swiftshader_indirect -feature -Vulkan'}
-      img: {description: 'Android image', default: android-34;google_apis}
+      name: {description: 'Prefix of the pictures', default: a35}
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions: {contents: write, actions: read}
+    timeout-minutes: 12
+    permissions: {contents: write}
     steps:
-      - uses: actions/download-artifact@v4
-        with: {name: apk, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}'}
       - name: Install and open the app on an Android emulator
         env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}', IMG: 'system-images;${{ inputs.img }};x86_64'}
         run: |
@@ -21,20 +22,22 @@ jobs:
           P=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator; export PATH=$P:$PATH ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           yes | sdkmanager --install emulator platform-tools "$IMG" > sdk.txt 2>&1 || tail sdk.txt
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
+          gh release download "$TAG" -p '${{ inputs.file }}' -O t.apk -R "$GITHUB_REPOSITORY"; sha256sum t.apk
           (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot ${{ inputs.gpu }} -memory 4096 -cores 4 > emu.txt 2>&1 &)
           timeout 150 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emu.txt; exit 1; }
           set +e
           sleep 15; adb shell settings put global window_animation_scale 0; adb logcat -c
-          adb install -g app-x86_64-release.apk
-          I=app.seamline.seamline; A="timeout 40 adb"
+          adb shell getprop ro.build.version.release; adb shell getprop ro.product.cpu.abilist
+          adb push t.apk /data/local/tmp/t.apk; adb shell pm install -g ${{ inputs.abi && format('--abi {0}', inputs.abi) || '' }} /data/local/tmp/t.apk
+          I=${{ inputs.id }}; adb shell dumpsys package $I | grep -E "versionCode|primaryCpuAbi|apkSigningVersion|signatures"; A="timeout 40 adb"
           shot() { $A shell screencap -p /sdcard/$1.png && $A pull /sdcard/$1.png . >/dev/null; $A shell pidof $I >/dev/null && echo "$1: app is running" || echo "$1: app is NOT running"; }
           tap() { $A shell input tap $((W*$1/100)) $((H*$2/100)); sleep 6; }
-          $A shell am start -W -n $I/.MainActivity; sleep 12; shot s1
+          $A shell am start -W -n $I/app.seamline.seamline.MainActivity; sleep 12; shot s1
           read W H < <($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
           tap 50 45; shot s2; $A shell input keyevent BACK; sleep 3
           tap 50 92; shot s3
-          $A shell am force-stop $I; $A shell am start -W -n $I/.MainActivity; sleep 10; shot s4
+          $A shell am force-stop $I; $A shell am start -W -n $I/app.seamline.seamline.MainActivity; sleep 10; shot s4
           $A logcat -d > log.txt; grep -E "FATAL EXCEPTION|F DEBUG|I flutter|E flutter" -A3 log.txt | head -60
           echo "--- emulator"; tail -25 emu.txt; free -m
-          for f in s?.png; do mv $f $(echo '${{ inputs.img }}' | cut -d';' -f1)-$f; done; gh release upload "$TAG" *-s?.png -R "$GITHUB_REPOSITORY" --clobber
-          ls *-s4.png && $A shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
+          for f in s?.png; do mv $f "${{ inputs.name }}-$f"; done; gh release upload "$TAG" ${{ inputs.name }}-s?.png -R "$GITHUB_REPOSITORY" --clobber
+          ls ${{ inputs.name }}-s4.png && $A shell pidof $I && ! grep -q "FATAL EXCEPTION" log.txt
