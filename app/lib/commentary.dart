@@ -55,7 +55,7 @@ List<Object> commentary(Match m, Innings inn, Lang lang) {
         if (!RegExp('run out', caseSensitive: false).hasMatch(how)) taken[b.bowler] = (taken[b.bowler] ?? 0) + 1;
         head = 'WICKET!';
         final sc = full ? ' $now (${faced[b.batter]})' : '';
-        text = ur ? '$bt$sc out${how.isEmpty ? '' : ', $how'}.' : '$bt$sc is out${how.isEmpty ? '' : ', $how'}.';
+        text = ur ? '$bt$sc out${how.isEmpty ? '' : ', $how'}.' : full ? '$bt is out for $now off ${faced[b.batter]} ${faced[b.batter] == 1 ? 'ball' : 'balls'}${how.isEmpty ? '' : ', $how'}.' : '$bt is out${how.isEmpty ? '' : ', $how'}.';
       case 'wide':
         head = ur ? 'Wide' : 'Wide';
         text = ur ? '$bw ki gend wide, ${b.r == 1 ? 'aik run' : '${b.r} runs'} mila.' : 'Wide from $bw, ${b.r == 1 ? '1 run' : '${b.r} runs'} added.';
@@ -66,7 +66,7 @@ List<Object> commentary(Match m, Innings inn, Lang lang) {
         head = b.k == 'bye' ? (ur ? 'Bye' : 'Byes') : (ur ? 'Leg bye' : 'Leg byes');
         text = ur ? '${b.r == 1 ? 'Aik run' : '${b.r} runs'} team ke khate mein.' : '${b.r == 1 ? '1 run' : '${b.r} runs'} to the team, not to $bt.';
       default:
-        final on = full ? (ur ? ', $now par' : ', on $now') : '';
+        final on = full ? (ur ? ', $now par' : ' and moves to $now') : '', to = full ? ' $bt moves to $now.' : '';
         switch (b.r) {
           case 0:
             head = ur ? 'Koi run nahi' : 'No run';
@@ -79,11 +79,11 @@ List<Object> commentary(Match m, Innings inn, Lang lang) {
             text = ur ? '$bt ne $bw ko chhe maare$on.' : '$bt hits $bw for six$on.';
           case 1:
             head = ur ? 'Aik run' : '1 run';
-            text = ur ? '$bw ki gend, $bt ne aik run liya$on.' : '$bw to $bt, a single$on.';
+            text = ur ? '$bw ki gend, $bt ne aik run liya$on.' : '$bw to $bt, 1 run.$to';
           default:
             const u = {2: 'Do', 3: 'Teen', 5: 'Paanch'};
             head = ur ? '${u[b.r] ?? b.r} runs' : '${b.r} runs';
-            text = ur ? '$bw ki gend, $bt ne ${(u[b.r] ?? '${b.r}').toLowerCase()} runs liye$on.' : '$bw to $bt, ${b.r} runs$on.';
+            text = ur ? '$bw ki gend, $bt ne ${(u[b.r] ?? '${b.r}').toLowerCase()} runs liye$on.' : '$bw to $bt, ${b.r} runs.$to';
         }
     }
     String? extra;

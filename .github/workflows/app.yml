@@ -18,7 +18,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos 2>&1 | tee analyze.txt; exit ${PIPESTATUS[0]}
         shell: bash
-      - run: flutter test test/logic_test.dart -r expanded 2>&1 | tee logic.txt; exit ${PIPESTATUS[0]}
+      - run: flutter test test/logic_test.dart test/look_test.dart -r expanded 2>&1 | tee logic.txt; exit ${PIPESTATUS[0]}
         if: always()
         shell: bash
       - run: flutter test test/screens_test.dart --update-goldens -r expanded 2>&1 | tee screens.txt; exit ${PIPESTATUS[0]}

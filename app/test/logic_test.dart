@@ -70,7 +70,7 @@ void main() {
     expect(ur[3].text, 'Rehman 4 (2) out, b J. Carter.');
     expect(ur[1].head, 'CHHAKKA!');
     expect(ur[0].extra, 'Ab 2 gendon par 1 runs chahiyein.');
-    expect(en[1].text, 'Qureshi hits Carter for six, on 6.');
+    expect(en[1].text, 'Qureshi hits Carter for six and moves to 6.');
     expect(m.need, 1);
     expect(situation(m, Lang.en), '1 needed from 2 balls');
     expect(last('Babar'), 'Babar');
@@ -84,7 +84,7 @@ void main() {
     expect(commentary(m, m.innings.last, Lang.ur).whereType<Line>().length, m.innings.last.balls.length);
     expect(fc.innings.length, 3);
     expect(fc.innings.last.complete, isFalse);
-    expect(commentary(fc, fc.innings.last, Lang.en).whereType<Line>().first.text, isNot(contains(', on')));
+    expect(commentary(fc, fc.innings.last, Lang.en).whereType<Line>().first.text, isNot(contains('moves to')));
     expect((await s.leagues()).first.short, 'PSL');
     expect((await s.standings('14846')).length, 8);
     expect((await s.info()).sample, isTrue);

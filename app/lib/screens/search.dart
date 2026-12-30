@@ -29,18 +29,17 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() { wait?.cancel(); c.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Scaffold(body: SafeArea(child: Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(12, 10, 16, 12), child: Row(children: [
+    return Scaffold(body: Column(children: [
+      Band(child: Builder(builder: (context) { final p = Pal.of(context); return Padding(padding: const EdgeInsets.fromLTRB(12, 10, 16, 12), child: Row(children: [
         RoundButton(Icons.arrow_back_rounded, tr(context, 'Back', 'Wapas'), () => Navigator.of(context).pop()), const SizedBox(width: 10),
-        Expanded(child: TextField(controller: c, autofocus: true, onChanged: typed, onSubmitted: (_) => run(), textInputAction: TextInputAction.search, style: st(17, 600, p.tx), decoration: InputDecoration(hintText: tr(context, 'Team or league', 'Team ya league'), hintStyle: st(17, 500, p.mu), filled: true, fillColor: p.chip, contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none)))),
-      ])),
-      Expanded(child: ListView(children: [
+        Expanded(child: TextField(controller: c, autofocus: true, onChanged: typed, onSubmitted: (_) => run(), textInputAction: TextInputAction.search, style: st(17, 600, p.tx), cursorColor: p.tx, decoration: InputDecoration(hintText: tr(context, 'Team or league', 'Team ya league'), hintStyle: st(17, 500, p.mu), filled: true, fillColor: p.chip, contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))),
+      ])); })),
+      Expanded(child: ListView(padding: EdgeInsets.only(top: 14, bottom: 20 + MediaQuery.paddingOf(context).bottom), children: [
         if (bad) Offline(run)
         else if (found == null) Note(Icons.search_rounded, tr(context, 'Find a match', 'Match dhoondein'), tr(context, 'Type a country, a team or a league.', 'Mulk, team ya league ka naam likhein.'))
         else if (found!.isEmpty) Note(Icons.search_off_rounded, tr(context, 'Nothing found', 'Kuch nahi mila'), tr(context, 'Try a shorter name.', 'Chhota naam likh kar dekhein.'))
         else for (final m in found!) MatchCard(m),
       ])),
-    ])));
+    ]));
   }
 }

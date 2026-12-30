@@ -4,8 +4,8 @@ import '../app.dart';
 import '../models.dart';
 import '../widgets.dart';
 
-/// Home is always the green line and away the amber one, whoever is ahead. Checked for colour blindness on both backgrounds.
-Color seriesOf(bool home, Pal p) => home ? (p.dark ? const Color(0xFF199E70) : const Color(0xFF007A55)) : (p.dark ? const Color(0xFFC98500) : const Color(0xFFD98E00));
+/// Home is always the blue line and away the amber one, whoever is ahead. Checked for colour blindness on both backgrounds.
+Color seriesOf(bool home, Pal p) => home ? (p.dark ? const Color(0xFF3E9FE0) : const Color(0xFF1769B5)) : (p.dark ? const Color(0xFFD08A12) : const Color(0xFFB87400));
 
 class Worm {
   final String label;
@@ -41,9 +41,9 @@ class Graphs extends StatelessWidget {
     if (l.isEmpty) return Note(Icons.show_chart_rounded, tr(context, 'No graph yet', 'Abhi graph nahi'), tr(context, 'Graphs need every ball from the start of the innings.', 'Graph ke liye innings ki har ball ka data chahiye.'));
     final p = Pal.of(context), overs = m.limit > 0 ? m.limit : l.map((w) => w.end.ceil()).reduce(math.max);
     return Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(14, 14, 10, 10), child: _WormChart(l, overs))),
-      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(14, 14, 10, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr(context, 'Runs in each over', 'Har over ke runs'), style: st(18, 800, p.tx)), Text(tr(context, 'A red dot is a wicket', 'Laal nishan wicket hai'), style: st(14, 500, p.mu)),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 12, 12), child: _WormChart(l, overs))),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(16, 13, 12, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr(context, 'Runs in each over', 'Har over ke runs'), style: hd(28, p.tx, h: 1.1)), Text(tr(context, 'A red dot is a wicket', 'Laal nishan wicket hai'), style: st(14, 500, p.mu)),
         for (final w in l) ...[const SizedBox(height: 12), Row(children: [Container(width: 11, height: 11, decoration: BoxDecoration(color: seriesOf(w.home, p), borderRadius: BorderRadius.circular(3))), const SizedBox(width: 7), Text(w.label, style: st(14.5, 700, p.tx))]), const SizedBox(height: 4), SizedBox(height: 122, width: double.infinity, child: CustomPaint(painter: _Bars(w, overs, p, l.expand((x) => x.perOver).fold(6, math.max))))],
       ]))),
     ]);
@@ -64,7 +64,7 @@ class _WormChartState extends State<_WormChart> {
   Widget build(BuildContext context) {
     final p = Pal.of(context), t = touch;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr(context, 'Runs by over', 'Over ke sath runs'), style: st(18, 800, p.tx)),
+      Text(tr(context, 'Runs by over', 'Over ke sath runs'), style: hd(28, p.tx, h: 1.1)),
       SizedBox(height: 25, child: t == null ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr(context, 'Touch the graph to compare any over', 'Kisi bhi over par ungli rakhein'), style: st(14, 500, p.mu))) : Row(children: [Text('Over ${t.toStringAsFixed(0)}', style: st(14.5, 700, p.mu)), for (final w in widget.l) if (t <= w.end + .5) ...[const SizedBox(width: 14), Container(width: 11, height: 11, decoration: BoxDecoration(color: seriesOf(w.home, p), borderRadius: BorderRadius.circular(3))), const SizedBox(width: 6), Text('${w.label} ${w.totalAt(t)}', style: st(14.5, 800, p.tx))]])),
       const SizedBox(height: 6),
       LayoutBuilder(builder: (c, z) {
@@ -102,8 +102,8 @@ class _Line extends CustomPainter {
     for (final s in l) {
       final path = Path()..moveTo(X(0), Y(0));
       for (final (o, t) in s.at.skip(1)) path.lineTo(X(o), Y(t));
-      c.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round..color = seriesOf(s.home, p));
-      for (final (o, t) in s.wickets) { c.drawCircle(Offset(X(o), Y(t)), 5, Paint()..color = p.card); c.drawCircle(Offset(X(o), Y(t)), 3.4, Paint()..color = cherry); }
+      c.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round..color = seriesOf(s.home, p));
+      for (final (o, t) in s.wickets) { c.drawCircle(Offset(X(o), Y(t)), 5, Paint()..color = p.card); c.drawCircle(Offset(X(o), Y(t)), 3.4, Paint()..color = p.dark ? const Color(0xFFFF7A76) : cherry); }
       final e = Offset(X(s.end), Y(s.at.last.$2));
       c.drawCircle(e, 6, Paint()..color = p.card); c.drawCircle(e, 4.4, Paint()..color = seriesOf(s.home, p));
       ends.add((e.dy, s));
@@ -131,7 +131,7 @@ class _Bars extends CustomPainter {
     for (var i = 0; i < s.perOver.length && i < overs; i++) {
       final x = left + slot * i + (slot - bar) / 2, y = Y(s.perOver[i]);
       if (s.perOver[i] > 0) c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(x, y, x + bar, h), topLeft: Radius.circular(math.min(4, bar / 2)), topRight: Radius.circular(math.min(4, bar / 2))), Paint()..color = seriesOf(s.home, p));
-      for (var k = 0; k < s.wicketsPerOver[i]; k++) c.drawCircle(Offset(x + bar / 2, math.max(4, y - 6 - k * 8)), 3, Paint()..color = cherry);
+      for (var k = 0; k < s.wicketsPerOver[i]; k++) c.drawCircle(Offset(x + bar / 2, math.max(4, y - 6 - k * 8)), 3, Paint()..color = p.dark ? const Color(0xFFFF7A76) : cherry);
     }
     final every = overs <= 20 ? 5 : (overs <= 50 ? 10 : (overs / 5).ceil());
     for (var o = every; o <= overs; o += every) _text(c, '$o', Offset(left + slot * (o - .5), z.height - 8), ink, ax: .5);

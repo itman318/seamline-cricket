@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Badge;
 import '../app.dart';
 import '../models.dart';
@@ -16,23 +17,23 @@ class PakistanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = App.of(context);
-    return Glow(color: const Color(0xFF18A06A), child: SafeArea(bottom: false, child: Column(children: [
-      TopTitle('Pakistan domestic', actions: [RoundButton(Icons.search_rounded, tr(context, 'Search', 'Dhoondein'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())))]),
-      Expanded(child: ListView(padding: const EdgeInsets.only(bottom: navSpace), children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Panel(pad: const EdgeInsets.fromLTRB(14, 12, 14, 16), child: Season(a.info.season.isEmpty ? _season : a.info.season))),
+    return Column(children: [
+      Band(child: TopTitle('Pakistan domestic', actions: [RoundButton(Icons.search_rounded, tr(context, 'Search', 'Dhoondein'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())))])),
+      Expanded(child: ListView(padding: const EdgeInsets.only(top: 14, bottom: navSpace), children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Panel(pad: const EdgeInsets.fromLTRB(16, 14, 16, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(tr(context, 'The season', 'Season'), style: hd(28, Pal.of(context).tx, h: 1)), const SizedBox(height: 12), Season(a.info.season.isEmpty ? _season : a.info.season)]))),
         Fresh<List<League>>(load: (s) => s.leagues(), every: 300, builder: (c, d, bad, again) {
           final l = (d ?? const <League>[]).where((x) => x.category == 'pakistan').toList()..sort((x, y) => (y.live * 9 + y.next) - (x.live * 9 + x.next));
           if (d == null) return bad ? Offline(again) : const Waiting();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (l.isNotEmpty) StandingsPanel(l.first.id, key: ValueKey(l.first.id), title: l.first.name, top: 2),
-            if (l.length > 1) Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 0), child: Wrap(spacing: 8, runSpacing: 8, children: [for (final x in l) ActionChip(onPressed: () => openLeague(c, x), label: Text(x.name, style: st(14.5, 700, Pal.of(c).tx)), backgroundColor: Pal.of(c).chip, side: BorderSide.none, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8))])),
+            if (l.length > 1) Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 0), child: Wrap(spacing: 8, runSpacing: 8, children: [for (final x in l) ActionChip(onPressed: () => openLeague(c, x), label: Text(x.name, style: st(14.5, 700, Pal.of(c).tx)), backgroundColor: Pal.of(c).chip, side: BorderSide.none, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8))])),
           ]);
         }),
         Heading(tr(context, 'Live now', 'Abhi live')), const MatchList(cat: 'pakistan', emptyEn: 'No domestic match is live', emptyUr: 'Abhi koi domestic match live nahi'),
         Heading(tr(context, 'Next matches', 'Agle matches')), const MatchList(when: 'next', cat: 'pakistan', take: 10),
         Heading(tr(context, 'Results', 'Nataij')), const MatchList(when: 'done', cat: 'pakistan', take: 6),
       ])),
-    ])));
+    ]);
   }
 }
 
@@ -53,7 +54,7 @@ class Season extends StatelessWidget {
     const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return LayoutBuilder(builder: (c, z) {
       final w = z.maxWidth, row = 29.0 * scale, h = 26 * scale + items.length * row + 2, t = pos(now), on = t >= 0 && t <= 1;
-      final style = st(13.5, 700, p.tx, f: 'SofiaC');
+      final style = hd(18, p.tx, w: 700, h: 1.1);
       return SizedBox(height: h, child: Stack(clipBehavior: Clip.none, children: [
         for (var i = 0; i < months; i++) ...[
           Positioned(left: w * i / months, top: 24 * scale, bottom: 0, child: Container(width: 1, color: p.line)),
@@ -67,8 +68,8 @@ class Season extends StatelessWidget {
           tp.dispose();
           final y = 26 * scale + i * row;
           return Positioned(left: 0, right: 0, top: y, height: row - 6, child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: a, width: b - a, top: 0, bottom: 0, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: live ? cherry : (p.dark ? const Color(0xFF4A3E5C) : const Color(0xFFD9CFE2)), borderRadius: BorderRadius.circular(12)), child: inside ? Text(it.name, maxLines: 1, style: live ? style.copyWith(color: Colors.white) : style) : null)),
-            if (!inside) Positioned(left: left ? a - tw - 7 : b + 7, top: 0, bottom: 0, child: Center(child: ColoredBox(color: p.dark ? const Color(0xFF1F1929) : p.card, child: Text(it.name, maxLines: 1, style: style)))),
+            Positioned(left: a, width: b - a, top: 0, bottom: 0, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: live ? cherry : (p.dark ? const Color(0xFF2F6B59) : const Color(0xFFB9D3C4)), borderRadius: BorderRadius.circular(6)), child: inside ? Text(it.name, maxLines: 1, style: live ? style.copyWith(color: Colors.white) : style) : null)),
+            if (!inside) Positioned(left: left ? a - tw - 7 : b + 7, top: 0, bottom: 0, child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: left ? tw + 2 : math.max(40, w - b - 7)), child: FittedBox(fit: BoxFit.scaleDown, child: ColoredBox(color: p.card, child: Text(it.name, maxLines: 1, style: style)))))),
           ]));
         }(),
         if (on) Positioned(left: w * t - 4, top: 19 * scale, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: goldInk(p), shape: BoxShape.circle))),
